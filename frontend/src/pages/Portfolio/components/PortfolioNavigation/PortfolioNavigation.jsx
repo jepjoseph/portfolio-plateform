@@ -19,6 +19,7 @@ function PortfolioNavigation({
   portfolio,
   selectedName = "",
   mode = "public",
+  renderedLinks,
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -38,7 +39,7 @@ function PortfolioNavigation({
 
   const isVisible = (sectionName) => sectionVisibility[sectionName] !== false;
 
-  const links = [
+  const links = renderedLinks ?? [
     {
       id: "about",
       label: "About",

@@ -9,6 +9,7 @@ export function adaptPublicSnapshot(snapshot) {
     portfolioName: text(snapshot.title),
     purpose: snapshot.purpose, professionalField: snapshot.professionalField, style: snapshot.style,
     sectionVisibility,
+    sectionOrder: [...new Set(snapshot.sections.filter(s => s.isVisible === true && keys.includes(s.sectionKey) && s.sectionKey !== "resume").sort((a,b) => a.sortOrder - b.sortOrder).map(s => s.sectionKey))],
     selectedProfile: { selectedName: text(profile.displayName) || [text(profile.firstName), text(profile.lastName)].filter(Boolean).join(" "), professionalTitles: text(profile.professionalTitle) ? [{name: profile.professionalTitle}] : [] },
     heroSettings: sectionVisibility.profile ? {...snapshot.heroSettings, portfolioStyle: snapshot.style} : {},
     about: sectionVisibility.summary ? {text: text(snapshot.about?.text)} : {},

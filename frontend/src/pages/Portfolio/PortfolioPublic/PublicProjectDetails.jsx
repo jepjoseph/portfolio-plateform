@@ -8,10 +8,10 @@ function Values({ value }) {
   if (value && typeof value === "object") return Object.entries(value).map(([key,item]) => <div key={key}><strong>{key.replace(/([A-Z])/g," $1")}</strong><Values value={item} /></div>);
   return null;
 }
-export default function PublicProjectDetails({project,routeKey}) {
-  const url = (kind,asset,download=false) => `${API_BASE_URL}/public/portfolio-assets/${project.projectKey}/${kind}/${asset.assetId}?${new URLSearchParams({routeKey,...(download?{download:"1"}:{})})}`;
+export default function PublicProjectDetails({project,routeKey,assetUrl,onBack}) {
+  const url = (kind,asset,download=false) => assetUrl ? assetUrl(project,kind,asset,download) : `${API_BASE_URL}/public/portfolio-assets/${project.projectKey}/${kind}/${asset.assetId}?${new URLSearchParams({routeKey,...(download?{download:"1"}:{})})}`;
   const valid = asset => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(asset?.assetId || "");
-  return <article className="pm-snapshot"><Link to={`/${routeKey}`}>Back to Portfolio</Link><h1>{project.title}</h1><p>{project.category}</p>
+  return <article className="pm-snapshot">{onBack ? <button type="button" onClick={onBack}>Back to Portfolio</button> : <Link to={`/${routeKey}`}>Back to Portfolio</Link>}<h1>{project.title}</h1><p>{project.category}</p>
     {Object.entries(labels).filter(([key]) => project[key]).map(([key,label]) => <section className="pm-snapshot-section" key={key}><h2>{label}</h2><Values value={project[key]} /></section>)}
     {Array.isArray(project.publicMedia) && project.publicMedia.some(valid) && <section className="pm-snapshot-section"><h2>Project media</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 280px),1fr))",gap:"1rem"}}>
       {project.publicMedia.filter(valid).map((asset,index) => <figure key={asset.assetId} style={{margin:0,minWidth:0}}>

@@ -19,6 +19,7 @@ export default function PortfolioPublicationManager({
 }) {
   const [state, setState] = useState(null);
   const [snapshot, setSnapshot] = useState(null);
+  const [previewFingerprint, setPreviewFingerprint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -51,12 +52,14 @@ export default function PortfolioPublicationManager({
 
   useEffect(() => {
     setSnapshot(null);
+    setPreviewFingerprint(null);
     setConsent(false);
   }, [externalRevision]);
 
   const reload = () => {
     setState(null);
     setSnapshot(null);
+    setPreviewFingerprint(null);
     setConsent(false);
     setLoading(true);
     setError("");
@@ -68,6 +71,7 @@ export default function PortfolioPublicationManager({
 
     setSaving(true);
     setSnapshot(null);
+    setPreviewFingerprint(null);
     setConsent(false);
     setError("");
     setMessage("");
@@ -80,6 +84,7 @@ export default function PortfolioPublicationManager({
         !result.snapshot ||
         result.snapshot.schemaVersion !== 1 ||
         !result.rowVersion ||
+        !/^[a-f0-9]{64}$/.test(result.previewFingerprint ?? "") ||
         result.rowVersion !== status.rowVersion
       ) {
         throw new Error(
@@ -89,6 +94,7 @@ export default function PortfolioPublicationManager({
 
       setState(status);
       setSnapshot(result.snapshot);
+      setPreviewFingerprint(result.previewFingerprint);
       setMessage("Server preview generated.");
     } catch (failure) {
       setError(
@@ -108,7 +114,7 @@ export default function PortfolioPublicationManager({
 
     if (
       action === "publish" &&
-      (!snapshot || !consent || !state.primaryRoute)
+      (!snapshot || !previewFingerprint || !consent || !state.primaryRoute)
     ) return;
 
     if (
@@ -128,6 +134,7 @@ export default function PortfolioPublicationManager({
           portfolioId,
           true,
           state.rowVersion,
+          previewFingerprint,
         );
       } else {
         result = await api.unpublishPortfolio(
@@ -153,6 +160,7 @@ export default function PortfolioPublicationManager({
       }
     } catch (failure) {
       setSnapshot(null);
+    setPreviewFingerprint(null);
       setConsent(false);
 
       setError(
@@ -240,7 +248,7 @@ export default function PortfolioPublicationManager({
             Unsaved changes are not included.
           </p>
 
-          <PortfolioSnapshotPreview snapshot={snapshot} />
+          <PortfolioSnapshotPreview snapshot={snapshot} portfolioId={portfolioId} previewFingerprint={previewFingerprint} />
 
           <label className="pm-consent">
             <input
@@ -271,7 +279,7 @@ export default function PortfolioPublicationManager({
           }
           onClick={() => mutate("publish")}
         >
-          {published ? "Republish Portfolio" : "Publish Portfolio"}
+          {published ? "Review and Publish Updates" : "Publish Portfolio"}
         </button>
 
         {published && (

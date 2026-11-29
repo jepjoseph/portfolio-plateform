@@ -177,7 +177,7 @@ export function createPortfolioApiService(request) {
       );
     },
 
-    publishPortfolio(id, consent, rowVersion) {
+    publishPortfolio(id, consent, rowVersion, previewFingerprint) {
       if (consent !== true) {
         throw new Error(
           "Explicit publication consent is required.",
@@ -187,7 +187,7 @@ export function createPortfolioApiService(request) {
       return send(
         "POST",
         `${portfolioPath(id)}/publish`,
-        { consent, rowVersion },
+        { consent, rowVersion, previewFingerprint },
       );
     },
 

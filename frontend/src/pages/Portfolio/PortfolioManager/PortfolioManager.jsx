@@ -65,7 +65,12 @@ function PortfolioStatus({ portfolioId, revision }) {
           update("offline"); return;
         }
         const publicResult = await api.getPublicPortfolio(result.primaryRoute);
-        update(isSupportedPublicSnapshot(publicResult.snapshot) ? "online" : "offline");
+        if (!isSupportedPublicSnapshot(publicResult.snapshot)) { update("offline"); return; }
+        update("online");
+        try {
+          const preview = await api.getPreview(portfolioId);
+          update(JSON.stringify(preview.snapshot) === JSON.stringify(publicResult.snapshot) ? "online" : "outdated");
+        } catch { update("online-unverified"); }
       } catch (error) {
         update(error.status === 404 ? "offline" : "unknown");
       }
@@ -73,9 +78,11 @@ function PortfolioStatus({ portfolioId, revision }) {
     void check();
     return () => { active = false; };
   }, [portfolioId, revision]);
-  return <><p role="status" className={status === "online" ? "pm-online" : status === "offline" ? "pm-offline" : undefined}>
-    {status === "online" ? "\u2713 Portfolio online" : status === "offline" ? "\u2715 Portfolio offline" : status === "checking" ? "Checking publication..." : "Publication status unavailable"}
+  return <><p role="status" className={["online", "outdated", "online-unverified"].includes(status) ? "pm-online" : status === "offline" ? "pm-offline" : undefined}>
+    {["online", "outdated", "online-unverified"].includes(status) ? "\u2713 Portfolio online" : status === "offline" ? "\u2715 Portfolio offline" : status === "checking" ? "Checking publication..." : "Publication status unavailable"}
   </p>
+    {status === "outdated" && <small role="status" style={{ color: "#D4A017", fontWeight: 600 }}><span aria-hidden="true">{"\u26A0\uFE0E"}</span> Unpublished changes available. Review and publish updates!</small>}
+    {status === "online-unverified" && <small>Update status unavailable.</small>}
     {routeKey && <PortfolioLinkActions key={routeKey} routeKey={routeKey} />}
     {!routeKey && status === "offline" && <small>No reserved URL</small>}
   </>;

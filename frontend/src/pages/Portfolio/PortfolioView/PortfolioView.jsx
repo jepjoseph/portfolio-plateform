@@ -1,6 +1,7 @@
+import PublicProjectDetails from "../PortfolioPublic/PublicProjectDetails.jsx";
 import { API_BASE_URL } from "../../../services/apiClient.js";
 import PortfolioVideoPlayer from "./PortfolioVideoPlayer.jsx";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 
 import {
   getProjectCategoryLabel,
@@ -101,7 +102,7 @@ function getItemText(item, fields = []) {
  * =========================================
  */
 
-function PortfolioView({ portfolio, mode = "public", snapshotMode = false, projectRoute = "" }) {
+function PortfolioView({ portfolio, mode = "public", snapshotMode = false, projectRoute = "", previewPortfolioId, previewFingerprint }) {
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   if (!portfolio) {
     return null;
@@ -121,9 +122,11 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
     sectionVisibility = {},
   } = portfolio;
 
+  const previewAssets = snapshotMode && !projectRoute && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(previewPortfolioId || "") && /^[a-f0-9]{64}$/.test(previewFingerprint || "");
+  const assetUrl = (project, kind, asset, download = false) => `${API_BASE_URL}/portfolios/${previewPortfolioId}/preview-assets/${project.projectKey}/${kind}/${asset.assetId}?${new URLSearchParams({previewFingerprint,...(download ? {download:"1"} : {})})}`;
   const selectedProject =
-    mode === "preview" && sectionVisibility.projects !== false
-      ? projects.find(project => project.id === selectedProjectId)
+    (mode === "preview" || previewAssets) && sectionVisibility.projects !== false
+      ? projects.find(project => (previewAssets ? project.projectKey : project.id) === selectedProjectId)
       : null;
 
   function openProject(projectId) {
@@ -187,55 +190,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
     locations.length > 0 ||
     socialLinks.length > 0;
 
-  return (
-    <div
-      id="top"
-      data-portfolio-theme={
-        portfolio.purpose && portfolio.professionalField
-          ? "enabled"
-          : undefined
-      }
-      data-purpose={portfolio.purpose}
-      data-field={portfolio.professionalField}
-      data-style={
-        portfolio.style ||
-        portfolio.heroSettings?.portfolioStyle ||
-        "professional"
-      }
-      className={`portfolio-view ${
-        portfolioBackgroundUrl ? "portfolio-view--has-background" : ""
-      }`}
-      style={
-        portfolioBackgroundUrl
-          ? {
-              "--portfolio-background-image": `url("${portfolioBackgroundUrl}")`,
-            }
-          : undefined
-      }
-    >
-      {selectedProject ? (
-        <PortfolioProjectDetails
-          project={selectedProject}
-          onBack={closeProject}
-        />
-      ) : (
-      <>
-      <PortfolioNavigation
-        portfolio={portfolio}
-        selectedName={selectedName}
-        mode={mode}
-      />
-
-      {(!snapshotMode || isSectionVisible("profile")) && <PortfolioHero
-        portfolio={portfolio}
-        selectedProfile={selectedProfile}
-        selectedProfilePicture={selectedProfilePicture}
-        profilePictureUrl={profilePictureUrl}
-        headerBackgroundUrl={headerBackgroundUrl}
-      />}
-
-      <main className="portfolio-view-main">
-        {isSectionVisible("summary") && aboutText && (
+  const contentSections = {
+    summary: isSectionVisible("summary") && aboutText && (
           <section id="about" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Professional Story</span>
@@ -245,9 +201,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
 
             <p className="portfolio-view-summary">{aboutText}</p>
           </section>
-        )}
-
-        {isSectionVisible("experience") && experiences.length > 0 && (
+),
+    experience: isSectionVisible("experience") && experiences.length > 0 && (
           <PortfolioListSection
             id="experience"
             eyebrow="Career History"
@@ -255,9 +210,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
             items={experiences}
             type="experience"
           />
-        )}
-
-        {isSectionVisible("skills") && skills.length > 0 && (
+),
+    skills: isSectionVisible("skills") && skills.length > 0 && (
           <section id="skills" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Capabilities</span>
@@ -286,9 +240,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
               })}
             </div>
           </section>
-        )}
-
-        {isSectionVisible("projects") && projects.length > 0 && (
+),
+    projects: isSectionVisible("projects") && projects.length > 0 && (
           <section id="projects" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Selected Work</span>
@@ -310,16 +263,17 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
                 <PortfolioProjectEntry
                   key={project?.id || `project-${index}`}
                   project={project}
-                  onOpenProject={!snapshotMode && mode === "preview" ? openProject : undefined}
+                  onOpenProject={previewAssets || (!snapshotMode && mode === "preview") ? openProject : undefined}
+                  previewPortfolioId={previewAssets ? previewPortfolioId : undefined}
+                  previewFingerprint={previewFingerprint}
                   snapshotMode={snapshotMode}
                   projectRoute={projectRoute}
                 />
               ))}
             </div>
           </section>
-        )}
-
-        {isSectionVisible("education") && education.length > 0 && (
+),
+    education: isSectionVisible("education") && education.length > 0 && (
           <PortfolioListSection
             id="education"
             eyebrow="Academic Background"
@@ -327,9 +281,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
             items={education}
             type="education"
           />
-        )}
-
-        {isSectionVisible("certifications") && certifications.length > 0 && (
+),
+    certifications: isSectionVisible("certifications") && certifications.length > 0 && (
           <PortfolioListSection
             id="certifications"
             eyebrow="Professional Development"
@@ -337,9 +290,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
             items={certifications}
             type="certification"
           />
-        )}
-
-        {(mode === "preview" || snapshotMode) &&
+),
+    training: (mode === "preview" || snapshotMode) &&
           isSectionVisible("training") &&
           trainings.length > 0 && (
             <PortfolioListSection
@@ -349,9 +301,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
               items={trainings}
               type="training"
             />
-          )}
-
-        {professionalTitles.length > 1 && (
+),
+    expertise: isSectionVisible("profile") && professionalTitles.length > 1 && (
           <section className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Professional Identity</span>
@@ -378,9 +329,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
               ))}
             </div>
           </section>
-        )}
-
-        {isSectionVisible("resume") && featuredResume && (
+),
+    resume: isSectionVisible("resume") && featuredResume && (
           <section id="resume" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Career Document</span>
@@ -422,9 +372,8 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
               </p>
             )}
           </section>
-        )}
-
-        {hasContactInformation && (
+),
+    contact: isSectionVisible("profile") && hasContactInformation && (
           <section id="contact" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Get in Touch</span>
@@ -530,7 +479,72 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
               </div>
             )}
           </section>
-        )}
+),
+  };
+  const defaultOrder = ["summary", "experience", "skills", "projects", "education", "certifications", "training", "resume"];
+  const requestedOrder = Array.isArray(portfolio.sectionOrder) ? portfolio.sectionOrder : defaultOrder;
+  const orderedKeys = [...new Set([...requestedOrder.filter(key => defaultOrder.includes(key)), ...defaultOrder])];
+  if (snapshotMode) {
+    // Only approved snapshot sections may be rendered.
+    for (let i = orderedKeys.length - 1; i >= 0; i--) {
+      if (!requestedOrder.includes(orderedKeys[i])) orderedKeys.splice(i, 1);
+    }
+  }
+  orderedKeys.push("expertise", "contact");
+  const visibleKeys = orderedKeys.filter(key => Boolean(contentSections[key]));
+  const linkMetadata = {"summary": {"id": "about", "label": "About"}, "experience": {"id": "experience", "label": "Experience"}, "skills": {"id": "skills", "label": "Skills"}, "projects": {"id": "projects", "label": "Projects"}, "education": {"id": "education", "label": "Education"}, "certifications": {"id": "certifications", "label": "Certifications"}, "training": {"id": "training", "label": "Training"}, "resume": {"id": "resume", "label": "Resume"}, "contact": {"id": "contact", "label": "Contact"}};
+  const renderedLinks = visibleKeys.filter(key => linkMetadata[key]).map(key => linkMetadata[key]);
+
+  return (
+    <div
+      id="top"
+      data-portfolio-theme={
+        portfolio.purpose && portfolio.professionalField
+          ? "enabled"
+          : undefined
+      }
+      data-purpose={portfolio.purpose}
+      data-field={portfolio.professionalField}
+      data-style={
+        portfolio.style ||
+        portfolio.heroSettings?.portfolioStyle ||
+        "professional"
+      }
+      className={`portfolio-view ${
+        portfolioBackgroundUrl ? "portfolio-view--has-background" : ""
+      }`}
+      style={
+        portfolioBackgroundUrl
+          ? {
+              "--portfolio-background-image": `url("${portfolioBackgroundUrl}")`,
+            }
+          : undefined
+      }
+    >
+      {selectedProject ? (
+        previewAssets ? <PublicProjectDetails project={selectedProject} assetUrl={assetUrl} onBack={closeProject} /> : <PortfolioProjectDetails
+          project={selectedProject}
+          onBack={closeProject}
+        />
+      ) : (
+      <>
+      <PortfolioNavigation
+        portfolio={portfolio}
+        selectedName={selectedName}
+        mode={mode}
+        renderedLinks={renderedLinks}
+      />
+
+      {(!snapshotMode || isSectionVisible("profile")) && <PortfolioHero
+        portfolio={portfolio}
+        selectedProfile={selectedProfile}
+        selectedProfilePicture={selectedProfilePicture}
+        profilePictureUrl={profilePictureUrl}
+        headerBackgroundUrl={headerBackgroundUrl}
+      />}
+
+      <main className="portfolio-view-main">
+        {visibleKeys.map(key => <Fragment key={key}>{contentSections[key]}</Fragment>)}
       </main>
 
       <footer className="portfolio-view-footer">
@@ -552,7 +566,7 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
  * =========================================
  */
 
-function PortfolioProjectEntry({ project, onOpenProject, snapshotMode, projectRoute }) {
+function PortfolioProjectEntry({ project, onOpenProject, snapshotMode, projectRoute, previewPortfolioId, previewFingerprint }) {
   const featuredMedia = useMemo(
     () => snapshotMode ? (Array.isArray(project.publicMedia) ? project.publicMedia.find(asset => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(asset?.assetId || "") && ["image", "video"].includes(asset.type)) : null) : getProjectFeaturedMedia(project),
     [project, snapshotMode],
@@ -569,8 +583,8 @@ function PortfolioProjectEntry({ project, onOpenProject, snapshotMode, projectRo
     setMediaError(false);
 
     if (snapshotMode) {
-      if (featuredMedia && projectRoute && /^[a-f0-9]{64}$/.test(project.projectKey || "")) {
-        setMediaUrl(`${API_BASE_URL}/public/portfolio-assets/${project.projectKey}/media/${featuredMedia.assetId}?${new URLSearchParams({routeKey: projectRoute})}`);
+      if (featuredMedia && (projectRoute || previewPortfolioId) && /^[a-f0-9]{64}$/.test(project.projectKey || "")) {
+        setMediaUrl(previewPortfolioId ? `${API_BASE_URL}/portfolios/${previewPortfolioId}/preview-assets/${project.projectKey}/media/${featuredMedia.assetId}?${new URLSearchParams({previewFingerprint})}` : `${API_BASE_URL}/public/portfolio-assets/${project.projectKey}/media/${featuredMedia.assetId}?${new URLSearchParams({routeKey: projectRoute})}`);
       }
       return undefined;
     }
@@ -615,6 +629,8 @@ function PortfolioProjectEntry({ project, onOpenProject, snapshotMode, projectRo
   }, [
     snapshotMode,
     projectRoute,
+    previewPortfolioId,
+    previewFingerprint,
     project?.projectKey,
     featuredMedia?.assetId,
     project?.id,
@@ -752,7 +768,7 @@ function PortfolioProjectEntry({ project, onOpenProject, snapshotMode, projectRo
           </div>
         )}
 
-        {snapshotMode ? (projectRoute && /^[a-f0-9]{64}$/.test(project.projectKey || "") ? <a className="portfolio-view-project-link" href={`/${projectRoute}/projects/${project.projectKey}`}>View Project →</a> : null) : onOpenProject && project?.id ? (
+        {snapshotMode ? (previewPortfolioId && onOpenProject && /^[a-f0-9]{64}$/.test(project.projectKey || "") ? <button type="button" className="portfolio-view-project-link" data-portfolio-project-button={project.projectKey} onClick={() => onOpenProject(project.projectKey)}>View Project →</button> : projectRoute && /^[a-f0-9]{64}$/.test(project.projectKey || "") ? <a className="portfolio-view-project-link" href={`/${projectRoute}/projects/${project.projectKey}`}>View Project →</a> : null) : onOpenProject && project?.id ? (
           <button
             type="button"
             className="portfolio-view-project-link"
