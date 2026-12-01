@@ -27,12 +27,14 @@ function Profile() {
 
     refreshProfile,
     updateProfile,
+    updateProfileVisibility,
 
     clearError,
     resetSaveStatus,
   } = useProfileData();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [pendingVisibility, setPendingVisibility] = useState(null);
 
   const profileFormRef = useRef(null);
   /*
@@ -51,6 +53,51 @@ function Profile() {
   const isSaving = saveStatus === "saving";
 
   const isWorking = isLoading || isSaving;
+
+  const hasSavedVisibility =
+    typeof profile?.visibility?.isPublic === "boolean";
+
+  const savedVisibility = profile?.visibility?.isPublic === true;
+
+  const selectedVisibility =
+    pendingVisibility ?? savedVisibility;
+
+  const visibilityChanged =
+    hasSavedVisibility &&
+    selectedVisibility !== savedVisibility;
+
+  const handleSaveVisibility = async () => {
+    if (
+      isWorking ||
+      isEditing ||
+      !visibilityChanged
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      selectedVisibility
+        ? "Make your Profile public? Selected information may become eligible for publication."
+        : "Make your Profile private? Existing Profile-dependent publications may be affected."
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await updateProfileVisibility({
+        isPublic: selectedVisibility,
+      });
+
+      setPendingVisibility(null);
+    } catch (visibilityError) {
+      console.error(
+        "Unable to update Profile visibility:",
+        visibilityError
+      );
+    }
+  };
 
   /*
    * =========================================
@@ -132,6 +179,101 @@ function Profile() {
       />
 
       <ProfileDashboard statistics={statistics} isLoading={isLoading} />
+
+      {profile && hasSavedVisibility && loadStatus !== "error" && (
+        <section
+          className="profile-visibility-panel"
+          aria-labelledby="profile-visibility-heading"
+        >
+          <header className="profile-visibility-header">
+            <div>
+              <h3 id="profile-visibility-heading">
+                Profile Visibility
+              </h3>
+
+              <p>
+                Manage the visibility of your reusable Profile information.
+              </p>
+            </div>
+
+            <span
+              className="profile-visibility-status"
+              data-public={savedVisibility}
+            >
+              {savedVisibility ? "Public" : "Private"}
+            </span>
+          </header>
+
+          <fieldset
+            className="profile-visibility-options"
+            disabled={isWorking || isEditing}
+          >
+            <legend>Choose Profile visibility</legend>
+
+            <label className="profile-visibility-option">
+              <input
+                type="radio"
+                name="profile-visibility"
+                checked={!selectedVisibility}
+                onChange={() => setPendingVisibility(false)}
+              />
+
+              <span>
+                <strong>Private</strong>
+                <small>
+                  Restrict general access to your Profile.
+                </small>
+              </span>
+            </label>
+
+            <label className="profile-visibility-option">
+              <input
+                type="radio"
+                name="profile-visibility"
+                checked={selectedVisibility}
+                onChange={() => setPendingVisibility(true)}
+              />
+
+              <span>
+                <strong>Public</strong>
+                <small>
+                  Allow Profile information to be eligible
+                  for authorized publication.
+                </small>
+              </span>
+            </label>
+          </fieldset>
+
+          <footer className="profile-visibility-footer">
+            <p aria-live="polite">
+              {isEditing
+                ? "Finish editing your Profile first."
+                : visibilityChanged
+                  ? "You have unsaved visibility changes."
+                  : "Your visibility settings are saved."}
+            </p>
+
+            <div className="profile-visibility-actions">
+              <button
+                type="button"
+                disabled={isWorking || isEditing || !visibilityChanged}
+                onClick={() => setPendingVisibility(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="profile-visibility-save"
+                disabled={isWorking || isEditing || !visibilityChanged}
+                onClick={handleSaveVisibility}
+              >
+                Save Visibility
+              </button>
+            </div>
+          </footer>
+        </section>
+      )}
 
       {/* =====================================
           Load Error

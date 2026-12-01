@@ -129,3 +129,15 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+.ppd-page {width:100%;max-width:1120px;margin-inline:auto;box-sizing:border-box;color:var(--pt-text,var(--text-primary));}
+.ppd-page .portfolio-view-section {padding:clamp(18px,3vw,32px);border:1px solid var(--pt-border,var(--border-color));border-radius:var(--pt-radius,14px);background:var(--pt-card,var(--bg-card));min-width:0;}
+.ppd-page .ppd-hero {border-top:4px solid var(--pt-accent,var(--accent));}
+.ppd-page .portfolio-view-section-header h2 {font-size:1.35rem;margin:0 0 12px;}
+.ppd-page .ppd-text + .ppd-text {border-top:1px solid var(--pt-border,var(--border-color));padding-top:18px;}
+.ppd-markdown-dialog {width:min(900px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--pt-border,var(--border-color));border-radius:12px;background:var(--pt-card,var(--bg-card));color:var(--pt-text,var(--text-primary));}
+.ppd-markdown-dialog::backdrop {background:#0009;}
+.ppd-markdown-body {line-height:1.7;overflow-wrap:anywhere;}
+.ppd-markdown-body pre {overflow:auto;padding:16px;border:1px solid currentColor;border-radius:8px;}
+.ppd-markdown-body table {display:block;overflow:auto;border-collapse:collapse;}
+.ppd-markdown-body td,.ppd-markdown-body th {padding:8px 12px;border:1px solid var(--pt-border,var(--border-color));}

@@ -298,6 +298,19 @@ export default function PortfolioSectionBuilder({
           </p>
 
           <PortfolioSourceSelector
+            onSectionVisibilityChange={(sectionKey, isVisible) => {
+              setState(current => ({
+                ...current,
+                sections: current.sections.map(section =>
+                  section.sectionKey === sectionKey
+                    ? { ...section, isVisible }
+                    : section
+                ),
+              }));
+
+              setDirty(true);
+              setMessage("");
+            }}
             items={state.items}
             sections={state.sections}
             disabled={saving}

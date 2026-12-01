@@ -295,7 +295,79 @@ function LibrarySelector({
   );
 }
 
+function Stage17SingletonSelector({
+  sections,
+  onSectionVisibilityChange,
+  disabled,
+}) {
+  if (typeof onSectionVisibilityChange !== "function") {
+    return null;
+  }
+
+  const entries = [
+    {
+      key: "profile",
+      label: "Profile",
+      description:
+        "Include the Profile information configured above.",
+    },
+    {
+      key: "summary",
+      label: "About / Summary",
+      description:
+        "Include the About / Summary configured above.",
+    },
+  ];
+
+  return (
+    <>
+      {entries.map(entry => {
+        const section = sections.find(
+          item => item.sectionKey === entry.key
+        );
+
+        if (!section) return null;
+
+        return (
+          <details
+            key={entry.key}
+            className="pm-source-library"
+          >
+            <summary>
+              <strong>{entry.label}</strong>
+              <span>
+                {section.isVisible ? "Included" : "Not included"}
+              </span>
+            </summary>
+
+            <div className="pm-source-content">
+              <p>{entry.description}</p>
+
+              <label className="pm-source-record">
+                <input
+                  type="checkbox"
+                  checked={section.isVisible === true}
+                  disabled={disabled}
+                  onChange={event =>
+                    onSectionVisibilityChange(
+                      entry.key,
+                      event.target.checked
+                    )
+                  }
+                />
+
+                <span>Include {entry.label}</span>
+              </label>
+            </div>
+          </details>
+        );
+      })}
+    </>
+  );
+}
+
 export default function PortfolioSourceSelector({
+  onSectionVisibilityChange,
   items,
   sections,
   disabled,
@@ -351,12 +423,58 @@ export default function PortfolioSourceSelector({
       </p>
 
       <p className="pm-section-meta">
-        {items.length} of 200 records selected.
+        {items.length} of 200 library records selected.
       </p>
 
-      {sections
-        .filter(section => libraries[section.sectionKey])
-        .map(section => {
+      {sections.map(section => {
+          if (
+            section.sectionKey === "profile" ||
+            section.sectionKey === "summary"
+          ) {
+            return (
+              <Stage17SingletonSelector
+                key={section.sectionKey}
+                sections={[section]}
+                disabled={disabled}
+                onSectionVisibilityChange={
+                  onSectionVisibilityChange
+                }
+              />
+            );
+          }
+
+          if (section.sectionKey === "resume") {
+            return (
+              <details key={section.sectionKey} className="pm-source-library">
+        <summary>
+          <strong>Resume</strong>
+          <span>Not available yet</span>
+        </summary>
+
+        <div className="pm-source-content">
+          <label className="pm-source-record">
+            <input
+              type="checkbox"
+              checked={false}
+              disabled
+              readOnly
+            />
+            <span>Link a Resume</span>
+          </label>
+
+          <p>
+            Resume selection will become available after
+            Resume persistence and migration are completed.
+          </p>
+        </div>
+      </details>
+            );
+          }
+
+          if (!libraries[section.sectionKey]) {
+            return null;
+          }
+
           const entry = libraries[section.sectionKey];
 
           return (

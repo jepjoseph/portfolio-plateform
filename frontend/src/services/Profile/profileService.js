@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from "../apiClient.js";
+import { API_BASE_URL, apiDelete, apiGet, apiPost, apiPut } from "../apiClient.js";
 
 import {
   createEmptyProfessionalTitle,
@@ -19,6 +19,17 @@ const PRIMARY_BY_COLLECTION = {
   socialLinks: "primarySocialLinkId",
   profilePictures: "primaryProfilePictureId",
 };
+
+function protectedPicture(picture) {
+  const key = String(picture?.storageKey || "").trim().replaceAll("\\", "/");
+  if (!key) return picture;
+  if (!/^[a-f0-9]{64}\/[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif|avif)$/i.test(key)) return { ...picture, imageUrl: "" };
+  return { ...picture, imageUrl: `${API_BASE_URL}/profile/pictures/file/${key.split("/").map(encodeURIComponent).join("/")}` };
+}
+function protectedProfile(value) {
+  const profile = normalizeProfile(value);
+  return { ...profile, profilePictures: profile.profilePictures.map(protectedPicture) };
+}
 
 function normalizeResponse(response) {
   return {
@@ -70,12 +81,12 @@ async function save(profileValue, options = {}) {
   const payload = toUpdatePayload(profileValue);
   assertValidProfile(normalizeProfile(profileValue));
   const response = await apiPut("/profile/me", payload, options);
-  return normalizeProfile(normalizeResponse(response).profile);
+  return protectedProfile(normalizeResponse(response).profile);
 }
 
 export async function getProfile(options = {}) {
   const response = await apiGet("/profile/me", options);
-  return normalizeProfile(normalizeResponse(response).profile);
+  return protectedProfile(normalizeResponse(response).profile);
 }
 
 export async function uploadProfilePicture(file, options = {}) {
@@ -102,7 +113,7 @@ export async function uploadProfilePicture(file, options = {}) {
     );
   }
 
-  return picture;
+  return protectedPicture(picture);
 }
 
 export async function deleteUncommittedProfilePicture(

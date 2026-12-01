@@ -1,5 +1,6 @@
+
 import PortfolioVideoPlayer from "./PortfolioVideoPlayer.jsx";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import {
   resolveProjectAssetUrl,
@@ -7,6 +8,10 @@ import {
 } from "../../../services/Project/projectAssetResolver.js";
 
 import "./PortfolioProjectAssets.css";
+
+const MarkdownDocumentViewer = lazy(
+  () => import("./PortfolioMarkdownViewer.jsx")
+);
 
 function safeAssetUrl(value) {
   if (typeof value !== "string" || !value) return "";
@@ -40,6 +45,11 @@ function useAssetUrl(projectId, asset, kind) {
       loading: true,
       error: false,
     });
+
+    if (asset.previewUrl) {
+      setState({url:safeAssetUrl(asset.previewUrl),loading:false,error:!safeAssetUrl(asset.previewUrl)});
+      return () => controller.abort();
+    }
 
     resolveProjectAssetUrl({
       projectId,
@@ -223,7 +233,18 @@ function ProjectDocumentItem({ projectId, asset, allowDownload }) {
   const isImage =
     asset.mimeType?.startsWith("image/");
 
-  const canPreview = isPdf || isImage;
+  const [detectedMime, setDetectedMime] = useState("");
+  const [showMarkdown, setShowMarkdown] = useState(false);
+  useEffect(() => {
+    if (!asset.previewUrl || !url) return;
+    const controller = new AbortController();
+    fetch(url,{method:"HEAD",credentials:"include",signal:controller.signal,cache:"no-store"})
+      .then(response => {if(response.ok) setDetectedMime(response.headers.get("content-type") || "");})
+      .catch(()=>{});
+    return ()=>controller.abort();
+  },[asset.previewUrl,url]);
+  const isMarkdown = /\.(md|markdown)$/i.test(fileName) || /^(text\/(markdown|x-markdown))(;|$)/i.test(asset.mimeType || "") || /^text\/markdown(;|$)/i.test(detectedMime);
+  const canPreview = isPdf || isImage || Boolean(asset.previewUrl);
 
   return (
     <article className="ppa-document">
@@ -249,7 +270,7 @@ function ProjectDocumentItem({ projectId, asset, allowDownload }) {
 
       {url && !error && (
         <div className="ppa-document-actions">
-          {canPreview && (
+          {isMarkdown ? <button type="button" className="ppd-button" onClick={()=>setShowMarkdown(true)}>Preview</button> : canPreview && (
             <a
               className="ppd-button"
               href={url}
@@ -260,7 +281,7 @@ function ProjectDocumentItem({ projectId, asset, allowDownload }) {
             </a>
           )}
 
-          {allowDownload && (url.startsWith("blob:") ? (
+          {allowDownload && (asset.previewUrl ? (asset.downloadUrl && <a className="ppd-button" href={asset.downloadUrl}>Download</a>) : url.startsWith("blob:") ? (
             <a
               className="ppd-button"
               href={url}
@@ -279,6 +300,19 @@ function ProjectDocumentItem({ projectId, asset, allowDownload }) {
             </a>
           ))}
         </div>
+      )}
+      {showMarkdown && (
+        <Suspense fallback={
+          <p className="ppa-message" role="status">
+            Loading Markdown viewer...
+          </p>
+        }>
+          <MarkdownDocumentViewer
+            url={url}
+            name={name}
+            onClose={() => setShowMarkdown(false)}
+          />
+        </Suspense>
       )}
     </article>
   );
@@ -301,7 +335,7 @@ export function PortfolioProjectDocuments({ project }) {
       <div className="ppa-documents">
         {documents.map(asset => (
           <ProjectDocumentItem
-            allowDownload={project.displaySettings?.documents.allowDownload !== false}
+            allowDownload={asset.previewUrl ? asset.allowDownload === true : project.displaySettings?.documents?.allowDownload !== false}
             key={asset.id}
             projectId={project.id}
             asset={asset}

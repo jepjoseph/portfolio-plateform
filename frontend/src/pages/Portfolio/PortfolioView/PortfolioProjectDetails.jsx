@@ -42,7 +42,7 @@ function ListSection({ title, items = [] }) {
   const values = items
     .map(item => typeof item === "string"
       ? item
-      : item?.text || item?.name || "")
+      : item?.text || item?.name || item?.nameSnapshot || "")
     .filter(Boolean);
 
   if (!values.length) return null;
@@ -80,9 +80,9 @@ export default function PortfolioProjectDetails({
   project,
   onBack,
 }) {
-  const problem = project.problem || {};
-  const solution = project.solution || {};
-  const results = project.results || {};
+  const problem = typeof project.problem === "string" ? {statement:project.problem} : project.problem || {};
+  const solution = typeof project.solution === "string" ? {approach:project.solution} : project.solution || {};
+  const results = typeof project.results === "string" ? {outcome:project.results} : project.results || {};
   const presentation = project.presentation || {};
 
   const links = [
@@ -140,6 +140,7 @@ export default function PortfolioProjectDetails({
       <PortfolioProjectMedia project={project} />
 
       <TextSection title="Project Overview" entries={[
+        ["Description", project.description],
         ["Overview", solution.overview],
         ["Case Study", presentation.caseStudy],
       ]} />
@@ -166,6 +167,8 @@ export default function PortfolioProjectDetails({
         title="Technologies and Tools"
         items={project.technologies}
       />
+
+      <ListSection title="Demonstrated Skills" items={project.skillRelationships} />
 
       <TextSection title="Results and Impact" entries={[
         ["Outcome", results.outcome],

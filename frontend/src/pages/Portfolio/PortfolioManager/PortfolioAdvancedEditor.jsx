@@ -231,9 +231,31 @@ function Editor({ portfolioId, previewOnly }) {
   const librariesLoading = libraries.some(item => item.isLoading);
   const librariesFailed = libraries.some(item => item.error);
   const visibility = Object.fromEntries(sections.map(s => [s.sectionKey, s.isVisible]));
-  const context = { ...draft, id: id || "unsaved", portfolioName: configuration.title, projects: [...ids], sectionVisibility: visibility };
+  const context = { ...draft, id: id || "unsaved", portfolioName: configuration.title, projects: [...ids],
+    sectionVisibility: visibility,
+    sectionOrder: [...sections]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .filter(section => section.isVisible === true)
+      .map(section => section.sectionKey),
+  };
   const resume = savedResumes.find(r => r.id === draft.heroSettings.featuredResumeId && r.isShownOnPortfolio);
-  const previewData = { ...context, purpose: configuration.purpose, professionalField: configuration.professionalField, style: draft.heroSettings.portfolioStyle, selectedProfile: buildSelectedProfile(profile, draft.profileSelections), projects: selectedProjects.map(project => applyProjectDisplay(createPublicProject(project), items.find(item => item.sectionKey === "projects" && String(item.sourceRecordId).toLowerCase() === String(project.id).toLowerCase())?.settings?.projectDetails)),
+  const previewData = { ...context, purpose: configuration.purpose, professionalField: configuration.professionalField, style: draft.heroSettings.portfolioStyle, selectedProfile: {
+      ...buildSelectedProfile(profile, draft.profileSelections),
+      locations: (() => {
+        const location = draft.stage17PublicLocation || {};
+        const value = [
+          location.showAddress === true ? location.address : "",
+          location.showCity === true ? location.city : "",
+          location.showState === true ? location.state : "",
+        ].filter(item => typeof item === "string" && item.trim())
+          .map(item => item.trim().slice(0, 200))
+          .join(", ");
+
+        return value
+          ? [{ id: "portfolio-public-location", type: "Professional", value }]
+          : [];
+      })(),
+    }, projects: selectedProjects.map(project => applyProjectDisplay(createPublicProject(project), items.find(item => item.sectionKey === "projects" && String(item.sourceRecordId).toLowerCase() === String(project.id).toLowerCase())?.settings?.projectDetails)),
     featuredResume: resume || null,
     experiences: selectedExperiences,
     education: selectedEducation,
@@ -242,7 +264,7 @@ function Editor({ portfolioId, previewOnly }) {
     trainings: selectedTrainings };
   return <main className="portfolio-page">
     <header className="pm-header"><div><h1>{configuration.title || "Untitled Portfolio"}</h1><p>Portfolio Editor</p></div><Link to="/portfolio" onClick={e => { if (saving || (dirty && !window.confirm("Leave without saving changes?"))) e.preventDefault(); }}>Back to Portfolios</Link></header>
-    {!previewOnly && <div className="pm-actions"><button className="pm-button pm-primary" disabled={saving || creationUncertain} onClick={save}>{saving ? "Saving..." : "Save Draft"}</button><button className="pm-button" disabled={saving} onClick={() => setPreview(v => !v)}>{preview ? "Back to editing" : "Private preview"}</button></div>}
+    {!previewOnly && <div className="pm-actions pm-editor-sticky-actions"><button className="pm-button pm-primary" disabled={saving || creationUncertain} onClick={save}>{saving ? "Saving..." : "Save Draft"}</button><button className="pm-button" disabled={saving} onClick={() => setPreview(v => !v)}>{preview ? "Back to editing" : "Private preview"}</button></div>}
     {error && <p role="alert" className="pm-error">{error}</p>}{message && <p role="status">{message}</p>}
     {preview ? <><p>Private owner preview. Public publication applies separate visibility and security rules.</p>
       {librariesLoading && <p role="status">Loading selected records...</p>}
@@ -328,7 +350,30 @@ function Editor({ portfolioId, previewOnly }) {
           <PortfolioView portfolio={previewData} mode="preview" />
         </div>
       </section>
-      <ProfileInformationSelector profile={profile} selections={draft.profileSelections} onChange={v => change("profileSelections", v)} />
+      <ProfileInformationSelector
+        profile={profile}
+        selections={draft.profileSelections}
+        onChange={v => change("profileSelections", v)}
+        publicLocation={draft.stage17PublicLocation || {}}
+        onPublicLocationChange={value => {
+          change("stage17PublicLocation", value);
+
+          const hasLocation = [
+            value.showAddress === true ? value.address : "",
+            value.showCity === true ? value.city : "",
+            value.showState === true ? value.state : "",
+          ].some(item => typeof item === "string" && item.trim());
+
+          if (hasLocation) {
+            change("heroSettings", current => ({
+              ...current,
+              showLocation: true,
+            }));
+          }
+        }}
+      />
+
+
       <PortfolioHeroSettings profile={profile} portfolioDraft={context} heroSettings={draft.heroSettings} savedResumes={savedResumes} onChange={v => change("heroSettings", v)} />
       <PortfolioAboutBuilder profile={profile} portfolioDraft={context} about={draft.about} onChange={v => change("about", v)} />
     <section className="pm-unified-configuration">
@@ -368,6 +413,15 @@ function Editor({ portfolioId, previewOnly }) {
         </div>
 
         <PortfolioSourceSelector
+          onSectionVisibilityChange={(sectionKey, isVisible) =>
+            setSections(current =>
+              current.map(section =>
+                section.sectionKey === sectionKey
+                  ? { ...section, isVisible }
+                  : section
+              )
+            )
+          }
           sections={sections}
           items={items}
           onChange={setItems}

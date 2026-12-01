@@ -248,3 +248,10 @@ export function useProfileData() {
   return context;
 }
 
+/**
+ * Optional access for shared public/private renderers.
+ * Does not create a provider or request private Profile data.
+ */
+export function useOptionalProfileData() {
+  return useContext(ProfileDataContext);
+}

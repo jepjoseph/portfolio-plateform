@@ -43,7 +43,13 @@ function getPictureUsageLabel(pictureUsage) {
   );
 }
 
-function ProfileInformationSelector({ profile, selections = [], onChange }) {
+function ProfileInformationSelector({
+  profile,
+  selections = [],
+  onChange,
+  publicLocation = {},
+  onPublicLocationChange,
+}) {
   const [selectedCategory, setSelectedCategory] = useState("");
 
   const [selectedItemId, setSelectedItemId] = useState("");
@@ -71,6 +77,48 @@ function ProfileInformationSelector({ profile, selections = [], onChange }) {
     () => availableItems.find((option) => option.id === selectedItemId) || null,
     [availableItems, selectedItemId],
   );
+
+  const initializePublicLocation = (itemId) => {
+    if (!itemId) return;
+
+    if (publicLocation?.sourceItemId === itemId) {
+      return;
+    }
+
+    const source = (profile?.locations || []).find(
+      item => String(item.id) === String(itemId)
+    );
+
+    if (!source) return;
+
+    const parts = String(source.value || "")
+      .split(",")
+      .map(part => part.trim())
+      .filter(Boolean);
+
+    const structured = parts.length === 3;
+
+    onPublicLocationChange?.({
+      sourceItemId: itemId,
+      address: structured ? parts[0] : String(source.value || ""),
+      city: structured ? parts[1] : "",
+      state: structured ? parts[2] : "",
+      showAddress: false,
+      showCity: structured,
+      showState: structured,
+    });
+  };
+
+  const locationPreview = [
+    publicLocation.showAddress === true
+      ? publicLocation.address : "",
+    publicLocation.showCity === true
+      ? publicLocation.city : "",
+    publicLocation.showState === true
+      ? publicLocation.state : "",
+  ].filter(value => typeof value === "string" && value.trim())
+    .map(value => value.trim().slice(0, 200))
+    .join(", ");
 
   const isEditing = Boolean(editingSelectionId);
 
@@ -211,6 +259,10 @@ function ProfileInformationSelector({ profile, selections = [], onChange }) {
 
     setSelectedItemId(selection.itemId);
 
+    if (selection.category === "locations") {
+      initializePublicLocation(selection.itemId);
+    }
+
     setSelectedPictureUsage(selection.pictureUsage || "");
 
     setEditingSelectionId(selection.id);
@@ -331,7 +383,12 @@ function ProfileInformationSelector({ profile, selections = [], onChange }) {
                 id="profile-information-value"
                 value={selectedItemId}
                 onChange={(event) => {
-                  setSelectedItemId(event.target.value);
+                  const itemId = event.target.value;
+                  setSelectedItemId(itemId);
+
+                  if (selectedCategory === "locations") {
+                    initializePublicLocation(itemId);
+                  }
 
                   setError("");
                 }}
@@ -423,6 +480,85 @@ function ProfileInformationSelector({ profile, selections = [], onChange }) {
         {/* =========================================
             Picture Preview
             ========================================= */}
+
+        {selectedCategory === "locations" &&
+          selectedItemId &&
+          typeof onPublicLocationChange === "function" && (
+            <section className="profile-information-location-settings">
+  <header>
+    <h4>Public Location</h4>
+    <p>
+      Choose which address components appear on this portfolio.
+    </p>
+  </header>
+
+  <div className="profile-information-location-fields">
+    {[
+      {
+        field: "address",
+        visibility: "showAddress",
+        label: "Street address",
+      },
+      {
+        field: "city",
+        visibility: "showCity",
+        label: "City",
+      },
+      {
+        field: "state",
+        visibility: "showState",
+        label: "State / Region",
+      },
+    ].map(entry => (
+      <div
+        key={entry.field}
+        className="profile-information-selection-field"
+      >
+        <label htmlFor={`portfolio-location-${entry.field}`}>
+          {entry.label}
+        </label>
+
+        <input
+          id={`portfolio-location-${entry.field}`}
+          className="profile-information-location-input"
+          type="text"
+          maxLength={200}
+          placeholder={entry.label}
+          value={publicLocation?.[entry.field] || ""}
+          onChange={event => onPublicLocationChange?.({
+            ...publicLocation,
+            sourceItemId: selectedItemId,
+            [entry.field]: event.target.value,
+          })}
+        />
+
+        <label className="profile-information-location-toggle">
+          <input
+            type="checkbox"
+            checked={publicLocation?.[entry.visibility] === true}
+            onChange={event => onPublicLocationChange?.({
+              ...publicLocation,
+              sourceItemId: selectedItemId,
+              [entry.visibility]: event.target.checked,
+            })}
+          />
+          <span>Display {entry.label.toLowerCase()}</span>
+        </label>
+      </div>
+    ))}
+  </div>
+
+  <div className="profile-information-location-preview" aria-live="polite">
+    <span>Location preview</span>
+    <strong>{locationPreview || "Location hidden"}</strong>
+  </div>
+
+  <p className="profile-information-location-note">
+    Review the address components before publishing.
+    Only enabled fields are included in the new public snapshot.
+  </p>
+</section>
+          )}
 
         {isPictureCategory && selectedPictureOption?.imageUrl && (
           <div className="profile-information-picture-choice-preview">

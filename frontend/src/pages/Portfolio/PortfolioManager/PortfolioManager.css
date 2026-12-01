@@ -505,3 +505,47 @@
 .pm-link-group > small { font-size: .58rem; overflow-wrap: anywhere; }
 .pm-portfolio-card > .pm-link-group { grid-column: 1; margin: 4px 0; }
 .pm-portfolio-card > small, .pm-portfolio-card > p[role="status"] { grid-column: 1; font-size: .67rem; }
+
+
+/* =========================================
+   Stage 17B - Sticky Portfolio editor actions
+   ========================================= */
+
+.portfolio-page > .pm-editor-sticky-actions {
+  position: sticky;
+  top: var(--portfolio-toolbar-offset, calc(var(--header-height, 80px) + 12px));
+  z-index: 30;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  padding: 12px 16px;
+  margin-bottom: 16px;
+
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.portfolio-page > .pm-editor-sticky-actions .pm-button {
+  min-height: 38px;
+}
+
+@media (max-width: 600px) {
+  .portfolio-page > .pm-editor-sticky-actions {
+    justify-content: stretch;
+    padding: 10px;
+  }
+
+  .portfolio-page > .pm-editor-sticky-actions .pm-button {
+    flex: 1 1 auto;
+  }
+}

@@ -27,6 +27,116 @@ function getSkillName(skill) {
   return getText(skill?.name) || getText(skill?.value) || getText(skill?.label);
 }
 
+function boundedText(value, maximum = 500) {
+  return getText(value).slice(0, maximum);
+}
+
+function firstText(...values) {
+  return values.map(getText).find(Boolean) || "";
+}
+
+function boundedList(values, maximumItems = 100, maximumLength = 500) {
+  return getArray(values)
+    .map(item => boundedText(
+      typeof item === "string"
+        ? item
+        : firstText(
+            item?.name,
+            item?.value,
+            item?.label,
+            item?.title,
+            item?.text,
+            item?.description
+          ),
+      maximumLength
+    ))
+    .filter(Boolean)
+    .slice(0, maximumItems);
+}
+
+function normalizeTaglineRecords(draft) {
+  return {
+    experiences: getArray(draft.experiences)
+      .slice(0, 50)
+      .map(item => ({
+        position: boundedText(firstText(
+          item?.position, item?.title, item?.role
+        )),
+        company: boundedText(firstText(
+          item?.company, item?.organization, item?.employer
+        )),
+        description: boundedText(firstText(
+          item?.description, item?.summary
+        ), 5000),
+        achievements: boundedList(
+          item?.achievements ||
+          item?.responsibilities ||
+          item?.highlights,
+          30,
+          1500
+        ),
+      })),
+
+    projects: getArray(draft.projects)
+      .slice(0, 50)
+      .map(item => ({
+        name: boundedText(firstText(
+          item?.name, item?.title
+        )),
+        description: boundedText(firstText(
+          item?.description, item?.summary
+        ), 5000),
+        technologies: boundedList(
+          item?.technologies ||
+          item?.skills ||
+          item?.tools
+        ),
+      })),
+
+    education: getArray(draft.education)
+      .slice(0, 30)
+      .map(item => ({
+        degree: boundedText(firstText(
+          item?.degree, item?.program
+        )),
+        fieldOfStudy: boundedText(firstText(
+          item?.fieldOfStudy, item?.major
+        )),
+        institution: boundedText(firstText(
+          item?.institution, item?.school
+        )),
+      })),
+
+    certifications: getArray(draft.certifications)
+      .slice(0, 50)
+      .map(item => ({
+        name: boundedText(firstText(
+          item?.name, item?.title
+        )),
+        organization: boundedText(firstText(
+          item?.issuingOrganization,
+          item?.organization
+        )),
+      })),
+
+    trainings: getArray(draft.trainings)
+      .slice(0, 50)
+      .map(item => ({
+        name: boundedText(firstText(
+          item?.name, item?.title, item?.courseName
+        )),
+        organization: boundedText(firstText(
+          item?.organization,
+          item?.provider,
+          item?.institution
+        )),
+        description: boundedText(firstText(
+          item?.description, item?.summary
+        ), 5000),
+      })),
+  };
+}
+
 function createFingerprint(context) {
   const value = JSON.stringify(context);
 
@@ -89,25 +199,25 @@ function PortfolioTaglineGenerator({
 
       template: portfolioStyle,
 
-      professionalTitle: selectedProfile.professionalTitles?.[0]?.name || "",
+      professionalTitle: boundedText(selectedProfile.professionalTitles?.[0]?.name),
 
-      skills: getArray(portfolioDraft.skills).map(getSkillName).filter(Boolean),
+      skills: boundedList(portfolioDraft.skills),
 
-      experiences: getArray(portfolioDraft.experiences),
+      ...normalizeTaglineRecords(portfolioDraft),
 
-      projects: getArray(portfolioDraft.projects),
 
-      education: getArray(portfolioDraft.education),
 
-      certifications: getArray(portfolioDraft.certifications),
 
-      trainings: getArray(portfolioDraft.trainings),
 
-      interests: getArray(portfolioDraft.interests),
 
-      professionalGoals: getText(portfolioDraft.professionalGoals),
 
-      existingSummary: tagline,
+
+
+      interests: boundedList(portfolioDraft.interests),
+
+      professionalGoals: boundedText(portfolioDraft.professionalGoals, 3000),
+
+      existingSummary: boundedText(tagline, 3000),
 
       generationRules: {
         useOnlyProvidedFacts: true,
