@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 
 import { Navigate, useRoutes } from "react-router-dom";
 
@@ -10,37 +10,8 @@ import GuestRoute from "./routes/GuestRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 import Home from "./pages/Public/Home/Home";
-import About from "./pages/Public/About/About";
-import HowItWorks from "./pages/Public/HowItWorks/HowItWorks";
-import Opportunities from "./pages/Public/Opportunities/Opportunities";
-import Support from "./pages/Public/Support/Support";
-import Contact from "./pages/Public/Contact/Contact";
-import Privacy from "./pages/Public/Privacy/Privacy";
-import Terms from "./pages/Public/Terms/Terms";
-import NotFound from "./pages/Public/NotFound/NotFound";
 
-import Login from "./pages/Auth/Login/Login";
-import LoginVerify from "./pages/Auth/LoginVerify/LoginVerify";
-import Register from "./pages/Auth/Register/Register";
-import RegisterVerify from "./pages/Auth/RegisterVerify/RegisterVerify";
-import SetPassword from "./pages/Auth/SetPassword/SetPassword";
 
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Portfolio from "./pages/Portfolio/Portfolio";
-import PortfolioAdvancedEditor from "./pages/Portfolio/PortfolioManager/PortfolioAdvancedEditor.jsx";
-import PortfolioManager from "./pages/Portfolio/PortfolioManager/PortfolioManager";
-import PortfolioPreview from "./pages/Portfolio/PortfolioPreview/PortfolioPreview";
-import PublicPortfolio from "./pages/Portfolio/PortfolioPublic/PortfolioPublic";
-import PortfolioPublicRoute from "./pages/Portfolio/PortfolioPublic/PortfolioPublicRoute.jsx";
-import Projects from "./pages/Projects/Projects";
-import Experience from "./pages/Experience/Experience";
-import Education from "./pages/Education/Education";
-import Training from "./pages/Training/Training";
-import Skills from "./pages/skills/Skills";
-import Resumes from "./pages/Resumes/Resumes";
-import Profile from "./pages/Profile/Profile";
-import Certifications from "./pages/Certifications/Certifications";
-import Settings from "./pages/Settings/Settings";
 
 import { useSkillData } from "./context/SkillDataContext.jsx";
 
@@ -51,6 +22,37 @@ import { useEducationData } from "./context/EducationDataContext.jsx";
 import { useTrainingData } from "./context/TrainingDataContext.jsx";
 
 import { useCertificationData } from "./context/CertificationDataContext.jsx";
+
+const About = lazy(() => import("./pages/Public/About/About"));
+const HowItWorks = lazy(() => import("./pages/Public/HowItWorks/HowItWorks"));
+const Opportunities = lazy(() => import("./pages/Public/Opportunities/Opportunities"));
+const Support = lazy(() => import("./pages/Public/Support/Support"));
+const Contact = lazy(() => import("./pages/Public/Contact/Contact"));
+const Privacy = lazy(() => import("./pages/Public/Privacy/Privacy"));
+const Terms = lazy(() => import("./pages/Public/Terms/Terms"));
+const NotFound = lazy(() => import("./pages/Public/NotFound/NotFound"));
+const Login = lazy(() => import("./pages/Auth/Login/Login"));
+const LoginVerify = lazy(() => import("./pages/Auth/LoginVerify/LoginVerify"));
+const Register = lazy(() => import("./pages/Auth/Register/Register"));
+const RegisterVerify = lazy(() => import("./pages/Auth/RegisterVerify/RegisterVerify"));
+const SetPassword = lazy(() => import("./pages/Auth/SetPassword/SetPassword"));
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const Portfolio = lazy(() => import("./pages/Portfolio/Portfolio"));
+const PortfolioAdvancedEditor = lazy(() => import("./pages/Portfolio/PortfolioManager/PortfolioAdvancedEditor.jsx"));
+const PortfolioManager = lazy(() => import("./pages/Portfolio/PortfolioManager/PortfolioManager"));
+const PortfolioPreview = lazy(() => import("./pages/Portfolio/PortfolioPreview/PortfolioPreview"));
+const PublicPortfolio = lazy(() => import("./pages/Portfolio/PortfolioPublic/PortfolioPublic"));
+const PortfolioPublicRoute = lazy(() => import("./pages/Portfolio/PortfolioPublic/PortfolioPublicRoute.jsx"));
+const Projects = lazy(() => import("./pages/Projects/Projects"));
+const Experience = lazy(() => import("./pages/Experience/Experience"));
+const Education = lazy(() => import("./pages/Education/Education"));
+const Training = lazy(() => import("./pages/Training/Training"));
+const Skills = lazy(() => import("./pages/skills/Skills"));
+const Resumes = lazy(() => import("./pages/Resumes/Resumes"));
+const ResumeManager = lazy(() => import("./pages/Resumes/ResumeManager.jsx"));
+const Profile = lazy(() => import("./pages/Profile/Profile"));
+const Certifications = lazy(() => import("./pages/Certifications/Certifications"));
+const Settings = lazy(() => import("./pages/Settings/Settings"));
 
 /*
  * =========================================
@@ -284,6 +286,10 @@ function App() {
 
             {
               path: "resumes",
+              element: <ResumeManager />,
+            },
+            {
+              path: "resumes/legacy",
               element: <Resumes />,
             },
 
@@ -360,7 +366,11 @@ function App() {
     },
   ]);
 
-  return routes;
+  return (
+    <Suspense fallback={<div role="status" aria-live="polite" style={{ padding: "2rem", textAlign: "center" }}>Loading page...</div>}>
+      {routes}
+    </Suspense>
+  );
 }
 
 export default App;

@@ -1,0 +1,66 @@
+.resume-manager { padding: clamp(1rem,3vw,2rem); display:grid; gap:1.25rem; min-width:0; }
+.resume-manager .rm-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+.resume-manager h1,.resume-manager h2,.resume-manager p { margin:0 0 .5rem; overflow-wrap:anywhere; }
+.resume-manager .rm-stats,.resume-manager .rm-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:1rem; }
+.resume-manager .rm-stats>div,.resume-manager .rm-card,.resume-manager .rm-notice,.resume-manager .rm-empty { border:1px solid #8793a655; border-radius:12px; padding:1.25rem; background:var(--card-background,transparent); }
+.resume-manager .rm-stats strong { display:block; font-size:1.8rem; margin-top:.4rem; }
+.resume-manager .rm-filters { display:flex; flex-wrap:wrap; gap:1rem; }
+.resume-manager .rm-filters label { display:grid; gap:.35rem; flex:1 1 160px; }
+.resume-manager input,.resume-manager select,.resume-manager button { font:inherit; color:inherit; background:transparent; border:1px solid #8793a688; border-radius:8px; padding:.65rem .8rem; min-width:0; }
+.resume-manager select option { color:CanvasText; background:Canvas; }
+.resume-manager button { cursor:pointer; }
+.resume-manager button:disabled { opacity:.5; cursor:default; }
+.resume-manager .rm-tags { display:flex; gap:.5rem; flex-wrap:wrap; }
+.resume-manager .rm-tags span { border:1px solid #8793a655; padding:.25rem .6rem; border-radius:20px; text-transform:capitalize; }
+.resume-manager dl { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.resume-manager dd { margin:0; overflow-wrap:anywhere; text-transform:capitalize; }
+.resume-manager .rm-muted { opacity:.75; font-size:.9rem; }
+.resume-manager .rm-notice a { text-decoration:underline; }
+
+/* Stage 19F2B CSS-only: Training visual identity, existing layout preserved. */
+.resume-manager { font-family: inherit; color: var(--text-primary); font-size: .68rem; }
+.resume-manager .rm-header { border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: linear-gradient(135deg, rgba(99,102,241,.09), transparent 55%), rgba(255,255,255,.02); padding: 24px; }
+.resume-manager .rm-header h1 { color: var(--text-primary); font-size: 1.45rem; line-height: 1.2; }
+.resume-manager .rm-header p { color: var(--text-secondary); font-size: .72rem; line-height: 1.6; }
+.resume-manager .rm-stats > div { border-color: var(--border-color); border-radius: var(--radius-md); background: rgba(255,255,255,.02); padding: 14px; }
+.resume-manager .rm-stats > div > span { color: var(--text-muted); font-size: .54rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.resume-manager .rm-stats strong { color: var(--text-primary); font-size: 1.2rem; line-height: 1; }
+.resume-manager .rm-filters label { color: var(--text-muted); font-size: .54rem; font-weight: 700; text-transform: uppercase; }
+.resume-manager input, .resume-manager select { box-sizing: border-box; min-height: 38px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,.09); color: var(--text-primary); font-family: inherit; font-size: .63rem; font-weight: 400; text-transform: none; }
+.resume-manager select option { background: var(--surface-color); color: var(--text-primary); }
+.resume-manager input:hover, .resume-manager select:hover { border-color: var(--border-hover); }
+.resume-manager input:focus, .resume-manager select:focus { border-color: var(--accent); background: rgba(99,102,241,.04); box-shadow: 0 0 0 3px rgba(99,102,241,.1); outline: none; }
+.resume-manager button { min-height: 38px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 9px; background: rgba(255,255,255,.025); color: var(--text-secondary); font-family: inherit; font-size: .64rem; font-weight: 700; }
+.resume-manager button:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--border-hover); }
+.resume-manager button:focus-visible, .resume-manager a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.resume-manager .rm-card, .resume-manager .rm-notice, .resume-manager .rm-empty { border-color: var(--border-color); border-radius: var(--radius-md); background: rgba(255,255,255,.022); }
+.resume-manager .rm-card h2 { color: var(--text-primary); font-size: .84rem; }
+.resume-manager .rm-card p { color: var(--text-secondary); font-size: .68rem; }
+.resume-manager .rm-card dt { color: var(--text-muted); font-size: .58rem; }
+.resume-manager .rm-card dd { color: var(--text-secondary); font-size: .58rem; font-weight: 700; }
+.resume-manager .rm-tags span { border: 0; padding: 3px 6px; border-radius: 999px; background: rgba(255,255,255,.035); color: var(--text-muted); font-size: .52rem; font-weight: 700; text-transform: uppercase; }
+.resume-manager .rm-muted { color: var(--text-muted); opacity: 1; font-size: .58rem; }
+.resume-manager .rm-notice strong, .resume-manager .rm-empty h2 { color: var(--text-primary); font-size: .95rem; }
+.resume-manager .rm-notice p, .resume-manager .rm-empty p { color: var(--text-muted); font-size: .65rem; line-height: 1.5; }
+.resume-manager .rm-notice a { color: var(--accent-hover); font-size: .64rem; font-weight: 700; }
+/* Stage 19F3A: lifecycle controls */
+.resume-manager .rm-actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.resume-manager button.rm-primary { background:var(--accent); color:white; }
+.resume-manager .rm-form { border:1px solid var(--border-color); border-radius:var(--radius-md); padding:20px; background:rgba(255,255,255,.022); }
+.resume-manager .rm-form h2 { font-size:.95rem; }
+.resume-manager .rm-form fieldset { border:0; padding:0; margin:0; display:grid; gap:12px; min-width:0; }
+.resume-manager .rm-form label { display:grid; gap:6px; color:var(--text-muted); font-size:.54rem; font-weight:700; text-transform:uppercase; }
+.resume-manager .rm-form textarea { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,.09); color:var(--text-primary); font:inherit; font-size:.63rem; font-weight:400; text-transform:none; }
+.resume-manager .rm-feedback { padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-primary); }
+/* Stage 19F3B: document controls */
+.resume-manager .rm-documents { display:grid; gap:12px; }
+.resume-manager .rm-documents h3 { font-size:.84rem; }
+.resume-manager .rm-documents p { font-size:.68rem; color:var(--text-secondary); }
+.resume-manager .rm-documents iframe { width:100%; height:70vh; border:1px solid var(--border-color); border-radius:8px; background:white; }
+.resume-manager .rm-documents input[type=file] { height:auto; padding:10px; }
+/* Stage 19F3C: composition controls */
+.resume-manager .rm-composition fieldset { gap:14px; }
+.resume-manager .rm-composition .rm-card { display:grid; gap:8px; }
+.resume-manager .rm-composition .rm-card label { display:flex; align-items:center; gap:8px; text-transform:none; font-size:.68rem; }
+.resume-manager .rm-composition input[type=checkbox] { width:16px; height:16px; }
+.resume-manager .rm-composition p { font-size:.68rem; color:var(--text-secondary); }

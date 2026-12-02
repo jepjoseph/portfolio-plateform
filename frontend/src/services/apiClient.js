@@ -1,4 +1,4 @@
-﻿/*
+/*
  * =========================================
  * API Configuration
  * =========================================
@@ -370,6 +370,7 @@ export async function apiRequest(
     signal,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     cache = "no-store",
+    responseType = "json",
   } = {},
 ) {
   const normalizedMethod = String(method).trim().toUpperCase() || "GET";
@@ -421,6 +422,13 @@ export async function apiRequest(
       cache,
     });
 
+    if (response.ok && responseType === "pdf") {
+      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (type !== "application/pdf") throw new ApiError({message: "Expected a PDF response.", code: "RESUME_PDF_INVALID", status: response.status});
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 15 * 1024 * 1024) throw new ApiError({message: "Invalid PDF size.", code: "RESUME_PDF_INVALID", status: response.status});
+      return blob;
+    }
     const data = await parseResponseBody(response);
 
     if (!response.ok) {
