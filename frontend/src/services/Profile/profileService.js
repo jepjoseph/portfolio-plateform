@@ -70,7 +70,16 @@ function toUpdatePayload(profileValue) {
     websites: profile.websites,
     locations: profile.locations,
     socialLinks: profile.socialLinks,
-    profilePictures: profile.profilePictures,
+    profilePictures: profile.profilePictures.map((picture) => {
+      // Storage-backed pictures use a derived, authenticated display URL.
+      // Persist the storage key, not the environment-specific display URL.
+      const key = String(picture.storageKey || "").trim().replaceAll("\\", "/");
+      if (!/^[a-f0-9]{64}\/[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif|avif)$/i.test(key)) return picture;
+      const displayUrl = `${API_BASE_URL}/profile/pictures/file/${key.split("/").map(encodeURIComponent).join("/")}`;
+      return picture.imageUrl === displayUrl && !picture.useDefaultAvatar
+        ? { ...picture, imageUrl: "" }
+        : picture;
+    }),
     preferences: profile.preferences,
     visibility: profile.visibility,
     status: profile.status,
