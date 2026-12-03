@@ -462,3 +462,27 @@
     transition: none;
   }
 }
+
+/* Stage19F5B5B5: Resume address layout */
+.resume-header-builder-fields--contacts > .resume-address-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.resume-address-panel .resume-address-heading { color: var(--accent-hover); font-size: .8rem; }
+.resume-address-panel small { color: var(--text-muted); font-size: .66rem; }
+.resume-address-panel .resume-address-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
+.resume-address-panel .resume-address-component { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.resume-address-panel .resume-address-component--address { grid-column: 1 / -1; }
+.resume-address-panel .resume-address-component > label { font-size: .66rem; color: var(--text-muted); }
+.resume-address-panel .resume-address-component input[type="text"] { box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card, transparent); color: var(--text-primary); font: inherit; font-size: .75rem; }
+.resume-address-panel .resume-address-toggle { display: flex; align-items: center; gap: 7px; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.resume-address-panel .resume-address-toggle input[type="checkbox"] { appearance: auto; width: 15px; height: 15px; min-height: 0; margin: 0; padding: 0; flex: 0 0 15px; accent-color: var(--accent, #6366f1); }
+.resume-address-panel .resume-address-preview { display: grid; gap: 5px; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.resume-address-panel .resume-address-preview strong { font-size: .75rem; }

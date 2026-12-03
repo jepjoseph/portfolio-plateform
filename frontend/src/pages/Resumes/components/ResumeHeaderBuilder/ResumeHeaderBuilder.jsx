@@ -2,6 +2,7 @@ import { useId, useMemo } from "react";
 
 import { getProfileSelectionOptions } from "../../../../services/Portfolio/profileSelectionUtils";
 
+import { getResumeLocationSettings, formatResumeLocation } from "../../../../services/Resume/resumeSelectionUtils";
 import "./ResumeHeaderBuilder.css";
 
 const EMPTY_HEADER_SELECTIONS = {
@@ -31,6 +32,7 @@ function ResumeHeaderBuilder({
   profile = {},
   selections = EMPTY_HEADER_SELECTIONS,
   onChange,
+  hideHeaderPreview = false,
 }) {
   const sectionTitleId = useId();
 
@@ -126,15 +128,20 @@ function ResumeHeaderBuilder({
     });
   };
 
+  const locationSettings = getResumeLocationSettings(profile, headerSelections);
+  const locationPreview = formatResumeLocation(locationSettings);
+  const updateLocation = (field, value) => onChange?.(current => ({
+    ...current, locationVisibility: { ...getResumeLocationSettings(profile, current), [field]: value },
+  }));
   const selectedContactItems = [
     selectedValues.email,
     selectedValues.phone,
-    selectedValues.location,
+    locationPreview ? { id: "resume-location-preview", displayValue: locationPreview } : null,
     selectedValues.linkedin,
     selectedValues.website,
   ].filter(Boolean);
 
-  const selectedCount = Object.values(headerSelections).filter(Boolean).length;
+  const selectedCount = Object.keys(EMPTY_HEADER_SELECTIONS).filter(key => Boolean(headerSelections[key])).length;
 
   return (
     <section className="resume-header-builder" aria-labelledby={sectionTitleId}>
@@ -257,8 +264,24 @@ function ResumeHeaderBuilder({
             options={options.locations}
             placeholder="Choose location"
             emptyMessage="No locations available"
-            onChange={(value) => handleSelectionChange("locationId", value)}
+            onChange={(value) => onChange?.(current => ({ ...current, locationId: value, locationVisibility: getResumeLocationSettings(profile, { locationId: value }) }))}
           />
+          {headerSelections.locationId && selectedValues.location && (
+            <section className="resume-address-panel" aria-label="Address visibility">
+              <strong className="resume-address-heading">Address configuration</strong>
+              <small>Choose the address components for this Resume only.</small>
+              <div className="resume-address-grid">
+              {[["address", "showAddress", "Street address"], ["city", "showCity", "City"], ["state", "showState", "State / Region"]].map(([field, flag, label]) => (
+                <div key={field} className={`resume-address-component resume-address-component--${field}`}>
+                  <label htmlFor={`${sectionTitleId}-${field}`}>{label}</label>
+                  <input id={`${sectionTitleId}-${field}`} type="text" maxLength={200} value={locationSettings[field] || ""} onChange={event => updateLocation(field, event.target.value)} />
+                  <label className="resume-address-toggle"><input type="checkbox" checked={locationSettings[flag] === true} onChange={event => updateLocation(flag, event.target.checked)} /> Include {label}</label>
+                </div>
+              ))}
+              </div>
+              <div className="resume-address-preview" aria-live="polite"><small>ADDRESS PREVIEW</small><strong>{locationPreview || "Location hidden"}</strong></div>
+            </section>
+          )}
 
           <ResumeHeaderField
             id="resume-header-linkedin"
@@ -340,10 +363,7 @@ function ResumeHeaderBuilder({
         </div>
       </section>
 
-      {/* =========================================
-          Header Preview
-          ========================================= */}
-
+      {!hideHeaderPreview && (
       <section className="resume-header-preview">
         <header className="resume-header-preview-label">
           <span>Live Preview</span>
@@ -380,6 +400,7 @@ function ResumeHeaderBuilder({
           </div>
         </div>
       </section>
+      )}
     </section>
   );
 }

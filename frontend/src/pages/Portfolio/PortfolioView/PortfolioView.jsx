@@ -23,6 +23,7 @@ import PortfolioNavigation from "../components/PortfolioNavigation/PortfolioNavi
 
 import PortfolioProjectDetails from "./PortfolioProjectDetails.jsx";
 import "./PortfolioView.css";
+// Stage 20D structural styles are appended to PortfolioView.css.
 import "./portfolio-themes/index.css";
 
 /*
@@ -102,8 +103,23 @@ function getItemText(item, fields = []) {
  * =========================================
  */
 
+// Purpose layouts are preview-only until publication layout versioning is enabled.
+function resolvePurposeLayout(portfolio, isPreview) {
+  if (!isPreview) return "classic";
+  const layouts = { professional: "professional-v1", student: "student-v1", researcher: "researcher-v1", creative: "creative-v1", developer_engineer: "developer-tabs-v1", entrepreneur: "entrepreneur-v1", educator: "educator-v1", freelancer: "freelancer-v1" };
+  return Object.hasOwn(layouts, portfolio?.purpose) ? layouts[portfolio.purpose] : "classic";
+}
+
+function PortfolioSectionTabs({ sections, active, onSelect }) {
+  return <nav className="portfolio-purpose-tabs" aria-label="Portfolio sections">
+    {sections.map(({key, label}) => <button key={key} type="button"
+      aria-pressed={active === key} onClick={() => onSelect(key)}>{label}</button>)}
+  </nav>;
+}
+
 function PortfolioView({ portfolio, mode = "public", snapshotMode = false, projectRoute = "", previewPortfolioId, previewFingerprint }) {
   const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [selectedSection, setSelectedSection] = useState("");
   if (!portfolio) {
     return null;
   }
@@ -494,10 +510,39 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
   const visibleKeys = orderedKeys.filter(key => Boolean(contentSections[key]));
   const linkMetadata = {"summary": {"id": "about", "label": "About"}, "experience": {"id": "experience", "label": "Experience"}, "skills": {"id": "skills", "label": "Skills"}, "projects": {"id": "projects", "label": "Projects"}, "education": {"id": "education", "label": "Education"}, "certifications": {"id": "certifications", "label": "Certifications"}, "training": {"id": "training", "label": "Training"}, "resume": {"id": "resume", "label": "Resume"}, "contact": {"id": "contact", "label": "Contact"}};
   const renderedLinks = visibleKeys.filter(key => linkMetadata[key]).map(key => linkMetadata[key]);
+  const purposeLayout = resolvePurposeLayout(portfolio, !projectRoute && (mode === "preview" || previewAssets));
+  const tabbed = purposeLayout === "developer-tabs-v1";
+  const tabs = visibleKeys.map(key => ({key, label: linkMetadata[key]?.label || "Expertise"}));
+  const activeSection = visibleKeys.includes(selectedSection) ? selectedSection : visibleKeys[0];
+  function handleSectionLink(event) {
+    if (!tabbed || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const href = event.target.closest?.("a[href]")?.getAttribute("href");
+    const key = visibleKeys.find(value => linkMetadata[value] && href === `#${linkMetadata[value].id}`);
+    if (!key) return;
+    event.preventDefault();
+    setSelectedSection(key);
+    requestAnimationFrame(() => document.getElementById(linkMetadata[key].id)?.scrollIntoView({block:"start"}));
+  }
+
+  const showHero = !snapshotMode || isSectionVisible("profile");
+  const hero = showHero && <PortfolioHero
+        portfolio={portfolio}
+        selectedProfile={selectedProfile}
+        selectedProfilePicture={selectedProfilePicture}
+        profilePictureUrl={profilePictureUrl}
+        headerBackgroundUrl={headerBackgroundUrl}
+      />;
+  const mainContent = (
+    <main className="portfolio-view-main">
+        {visibleKeys.map(key => tabbed ? <div key={key} hidden={key !== activeSection}>{contentSections[key]}</div> : <Fragment key={key}>{contentSections[key]}</Fragment>)}
+      </main>
+  );
 
   return (
     <div
       id="top"
+      data-purpose-layout={purposeLayout}
+      onClick={handleSectionLink}
       data-portfolio-theme={
         portfolio.purpose && portfolio.professionalField
           ? "enabled"
@@ -528,24 +573,25 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
         />
       ) : (
       <>
-      <PortfolioNavigation
+      {!tabbed && <PortfolioNavigation
         portfolio={portfolio}
         selectedName={selectedName}
         mode={mode}
         renderedLinks={renderedLinks}
-      />
-
-      {(!snapshotMode || isSectionVisible("profile")) && <PortfolioHero
-        portfolio={portfolio}
-        selectedProfile={selectedProfile}
-        selectedProfilePicture={selectedProfilePicture}
-        profilePictureUrl={profilePictureUrl}
-        headerBackgroundUrl={headerBackgroundUrl}
       />}
 
-      <main className="portfolio-view-main">
-        {visibleKeys.map(key => <Fragment key={key}>{contentSections[key]}</Fragment>)}
-      </main>
+      {purposeLayout === "researcher-v1" ? (
+        <div className="portfolio-research-layout">
+          {showHero && <aside className="portfolio-research-sidebar">{hero}</aside>}
+          {mainContent}
+        </div>
+      ) : (
+        <>
+          {hero}
+          {tabbed && tabs.length > 0 && <PortfolioSectionTabs sections={tabs} active={activeSection} onSelect={setSelectedSection} />}
+          {mainContent}
+        </>
+      )}
 
       <footer className="portfolio-view-footer">
         <p>

@@ -95,6 +95,7 @@ function buildSummaryContext(profile, resumeDraft, documentType) {
     documentType,
 
     targetRole: getTextValue(resumeDraft?.targetRole),
+    ...(documentType === "resume" && resumeDraft?.professionalGoals ? {professionalGoals: getTextValue(resumeDraft.professionalGoals)} : {}),
 
     template: resumeDraft?.template || "professional",
 
@@ -182,6 +183,7 @@ function createContextFingerprint(context) {
   const contextValue = JSON.stringify({
     documentType: context.documentType,
     targetRole: context.targetRole,
+    ...(context.professionalGoals ? {professionalGoals: context.professionalGoals} : {}),
     template: context.template,
     professionalTitle: context.professionalTitle,
     skills: context.skills,

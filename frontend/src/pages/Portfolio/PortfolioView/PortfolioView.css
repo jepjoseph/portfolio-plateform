@@ -861,3 +861,39 @@
     transition: none;
   }
 }
+
+/* Stage 20D.1: full-width sections, explicit research sidebar, record-level grids. */
+.portfolio-view[data-purpose-layout="professional-v1"] .portfolio-hero {min-height:220px;align-items:center;}
+.portfolio-view[data-purpose-layout="professional-v1"] .portfolio-view-main {max-width:1100px;margin-inline:auto;}
+.portfolio-view[data-purpose-layout="student-v1"] .portfolio-hero {min-height:280px;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.portfolio-view[data-purpose-layout="student-v1"] .portfolio-hero-main {flex-direction:column;}
+.portfolio-view[data-purpose-layout="student-v1"] :is(.portfolio-hero-meta,.portfolio-hero-socials,.portfolio-hero-actions) {justify-content:center;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--pt-gap,18px);align-items:start;margin-top:18px;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-layout:has(> aside) {grid-template-columns:minmax(240px,28%) minmax(0,1fr);}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-sidebar {min-width:0;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-sidebar .portfolio-hero {min-height:0;padding:24px;flex-direction:column;align-items:stretch;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-hero-main {flex-direction:column;align-items:flex-start;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-hero-identity h1 {font-size:clamp(1.4rem,2.2vw,2rem);}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-hero-actions {flex-direction:column;align-items:stretch;}
+.portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-view-main {margin-top:0;min-width:0;}
+.portfolio-view[data-purpose-layout="creative-v1"] .portfolio-hero {min-height:clamp(320px,60vh,650px);align-items:flex-end;}
+.portfolio-view[data-purpose-layout="entrepreneur-v1"] .portfolio-hero {min-height:clamp(280px,48vh,520px);align-items:center;}
+.portfolio-view[data-purpose-layout="educator-v1"] .portfolio-hero {min-height:260px;align-items:center;}
+.portfolio-view[data-purpose-layout="freelancer-v1"] .portfolio-hero {min-height:340px;align-items:center;flex-wrap:wrap;}
+.portfolio-view[data-purpose-layout="freelancer-v1"] .portfolio-hero-actions {flex-direction:row;flex-wrap:wrap;}
+.portfolio-view:is([data-purpose-layout="student-v1"],[data-purpose-layout="educator-v1"]) #education .portfolio-view-entry-list,
+.portfolio-view[data-purpose-layout="entrepreneur-v1"] #experience .portfolio-view-entry-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;}
+.portfolio-view[data-purpose-layout="freelancer-v1"] .portfolio-view-skills {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));}
+.portfolio-view[data-purpose-layout="freelancer-v1"] .portfolio-view-skills span {text-align:center;padding:16px;}
+.portfolio-view:is([data-purpose-layout="creative-v1"],[data-purpose-layout="researcher-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="freelancer-v1"]) .portfolio-view-projects {grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;}
+.portfolio-view:is([data-purpose-layout="creative-v1"],[data-purpose-layout="researcher-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="freelancer-v1"]) .portfolio-view-project {min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;}
+.portfolio-view:is([data-purpose-layout="creative-v1"],[data-purpose-layout="researcher-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="freelancer-v1"]) .portfolio-view-project-media {height:auto;aspect-ratio:16/9;min-height:0;border-right:0;border-bottom:1px solid var(--border-color);}
+.portfolio-view:is([data-purpose-layout="creative-v1"],[data-purpose-layout="researcher-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="freelancer-v1"]) .portfolio-view-project-placeholder {min-height:0;height:100%;}
+.portfolio-view:is([data-purpose-layout="professional-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="researcher-v1"],[data-purpose-layout="creative-v1"],[data-purpose-layout="entrepreneur-v1"],[data-purpose-layout="educator-v1"],[data-purpose-layout="freelancer-v1"]) :is(.portfolio-view-section,.portfolio-view-entry,.portfolio-hero-identity) {min-width:0;overflow-wrap:anywhere;}
+@media(max-width:900px){
+ .portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-layout:has(> aside) {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:700px){
+ .portfolio-view:is([data-purpose-layout="professional-v1"],[data-purpose-layout="student-v1"],[data-purpose-layout="creative-v1"],[data-purpose-layout="entrepreneur-v1"],[data-purpose-layout="educator-v1"],[data-purpose-layout="freelancer-v1"]) .portfolio-hero {min-height:240px;padding:24px;}
+ .portfolio-view[data-purpose-layout="creative-v1"] .portfolio-hero {min-height:340px;}
+}

@@ -50,6 +50,7 @@ const Training = lazy(() => import("./pages/Training/Training"));
 const Skills = lazy(() => import("./pages/skills/Skills"));
 const Resumes = lazy(() => import("./pages/Resumes/Resumes"));
 const ResumeManager = lazy(() => import("./pages/Resumes/ResumeManager.jsx"));
+const ResumeEditor = lazy(() => import("./pages/Resumes/ResumeManager.jsx").then(m => ({default:m.ResumeEditor})));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
 const Certifications = lazy(() => import("./pages/Certifications/Certifications"));
 const Settings = lazy(() => import("./pages/Settings/Settings"));
@@ -289,7 +290,7 @@ function App() {
               element: <ResumeManager />,
             },
             {
-              path: "resumes/legacy",
+              path: "resumes/manage/create", element: <ResumeEditor /> }, { path: "resumes/manage/:resumeId/edit", element: <ResumeEditor /> }, { path: "resumes/legacy",
               element: <Resumes />,
             },
 

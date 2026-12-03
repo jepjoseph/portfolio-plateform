@@ -64,3 +64,128 @@
 .resume-manager .rm-composition .rm-card label { display:flex; align-items:center; gap:8px; text-transform:none; font-size:.68rem; }
 .resume-manager .rm-composition input[type=checkbox] { width:16px; height:16px; }
 .resume-manager .rm-composition p { font-size:.68rem; color:var(--text-secondary); }
+/* Stage 19F3C2: private printable preview */
+.resume-manager .rm-paper { background:white; color:#172033; padding:32px; margin-top:16px; font:14px/1.5 Arial,sans-serif; }
+.resume-manager .rm-paper p { color:inherit; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
+.resume-manager .rm-paper h3 { text-transform:capitalize; border-bottom:1px solid #aaa; }
+.resume-manager .rm-paper-modern h3 { color:#145b83; }
+.resume-manager .rm-paper-technical { font-family:Consolas,monospace; }
+.resume-manager .rm-paper-academic { font-family:Georgia,serif; }
+@media print { body:has(.rm-paper) * { visibility:hidden; } body:has(.rm-paper) .rm-paper, body:has(.rm-paper) .rm-paper * { visibility:visible; } body:has(.rm-paper) .rm-paper { position:absolute; left:0; top:0; width:100%; margin:0; padding:12mm; } body:has(.rm-paper) .rm-paper button { display:none; } }
+/* Stage 19F3C2B: PDF and Portfolio controls */
+
+/* STAGE19F5B2 */
+.resume-manager.rm-dedicated {max-width: 1500px; margin: auto;}
+.rm-dedicated .rm-composition {max-width:none;width:100%;}
+.rm-editor-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;}
+.rm-editor-controls {display:grid;gap:12px;min-width:0;}
+.rm-editor-controls details,.rm-live {border:1px solid var(--border-color,#555);border-radius:12px;padding:14px;min-width:0;}
+.rm-editor-controls summary {cursor:pointer;font-weight:600;padding:8px 0;}
+.rm-editor-toolbar {position:sticky;top:0;z-index:5;background:var(--bg-secondary,#222);padding:12px;border-radius:10px;}
+.rm-editor-toolbar .rm-actions {justify-content:flex-end;flex-wrap:wrap;}
+.rm-live .rm-paper,.rm-preview-overlay .rm-paper {width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+.rm-preview-overlay {position:fixed;inset:5vh 5vw;z-index:1000;overflow:auto;background:#252525;padding:20px;border-radius:12px;box-shadow:0 0 0 100vmax #0009;}
+@media(max-width:850px){.rm-editor-grid{grid-template-columns:1fr;}}
+/* STAGE19F5B2_SCROLL */
+.rm-dedicated .rm-editor-grid {grid-template-areas: "live controls"; grid-template-columns:minmax(0,60fr) minmax(0,40fr); align-items:stretch; height:calc(100vh - 260px); height:calc(100dvh - 260px); min-height:300px;}
+.rm-dedicated .rm-editor-controls {grid-area:controls; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; align-content:start; padding-right:8px;}
+.rm-dedicated .rm-live {grid-area:live; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable;}
+.rm-dedicated .rm-editor-toolbar {position:relative; top:auto;}
+.rm-dedicated .rm-editor-controls details {background:rgba(255,255,255,.025);}
+.rm-dedicated .rm-editor-controls summary {font-size:.85rem;}
+@media(max-width:850px){.rm-dedicated .rm-editor-grid{grid-template-areas:"live" "controls";grid-template-columns:minmax(0,1fr);height:auto;min-height:0;} .rm-dedicated .rm-editor-controls,.rm-dedicated .rm-live{overflow:visible;}}
+/* STAGE19F5B3_APPEARANCE */
+.resume-manager .rm-paper-custom {font-size:var(--resume-size);line-height:var(--resume-spacing);}
+.resume-manager .rm-paper-custom p {font-size:inherit;line-height:inherit;}
+.resume-manager .rm-paper-custom h1,.resume-manager .rm-paper-custom h2,.resume-manager .rm-paper-custom h3 {color:var(--resume-accent);}
+.resume-manager .rm-paper-custom h3 {border-bottom:var(--resume-rule) solid var(--resume-accent);}
+.resume-manager .rm-paper-custom section {margin-block:calc(var(--resume-spacing) * 8px);}
+.rm-appearance-guidance {font-size:.75rem;line-height:1.5;}
+/* STAGE19F5B5_DELETE */
+.resume-manager .rm-actions .rm-delete {color:#e05b5b;border:1px solid #c65353;}
+.resume-manager .rm-actions .rm-delete:hover:not(:disabled) {background:rgba(198,83,83,.12);}
+/* STAGE19F5B4_MODAL */
+.rm-pdf-dialog {width:min(1000px,94vw);max-width:94vw;max-height:92vh;overflow:auto;padding:0;border:1px solid var(--border-color,#64748b);border-radius:12px;background:var(--card-bg,#202631);color:var(--text-primary,#eee);margin:auto;}
+.rm-pdf-dialog::backdrop {background:rgba(0,0,0,.55);backdrop-filter:blur(6px);}
+.rm-pdf-dialog .rm-documents {margin:0;max-width:none;}
+.rm-pdf-dialog iframe {display:block;width:100%;height:68vh;border:0;background:white;}
+/* STAGE19F5B5A1_CARDS */
+.rm-cards .rm-card-icon {width:1.1em;height:1.1em;flex:none;vertical-align:middle;margin-right:.35em;}
+.rm-cards .rm-card-title {color:#6366f1;display:flex;align-items:center;gap:.25em;}
+.rm-cards .rm-card-role {color:var(--text-primary);}
+.rm-cards .rm-card-role svg {color:#0284c7;}
+.rm-cards dt svg {color:#6366f1;}
+.rm-cards .rm-actions button {display:inline-flex;align-items:center;justify-content:center;gap:.15em;}
+.rm-cards .rm-actions button:has(svg path[d^="M12 20"]) {color:#2563eb;}
+.rm-cards .rm-actions button:has(svg path[d^="M8 8"]) {color:#0891b2;}
+.rm-cards .rm-actions button:has(svg path[d^="M3 4h21"]) {color:#b45309;}
+.rm-cards .rm-actions button:has(svg path[d^="M3 4h18"]) {color:#b45309;}
+.rm-cards .rm-actions button:has(svg path[d^="M14 2"]) {color:#059669;}
+.rm-cards .rm-actions .rm-delete {color:#dc2626;}
+@media (prefers-color-scheme:dark) {.rm-cards .rm-card-title {color:#a5b4fc;}}
+/* STAGE19F5B5A2_BACK */
+.resume-manager .rm-back-link {display:inline-flex;align-items:center;gap:.45rem;color:#6366f1;font-weight:600;text-decoration:none;width:fit-content;}
+.resume-manager .rm-back-link svg {width:1.1em;height:1.1em;}
+.resume-manager .rm-back-link:hover {text-decoration:underline;color:#818cf8;}
+/* Stage19F5B5B2 picture */
+.rm-paper .rm-resume-profile-picture { display:block; width:120px; height:120px; object-fit:cover; object-position:center; border-radius:50%; margin:0 auto 14px; }
+
+/* STAGE19F5B5B14_INTERNAL_STYLING */
+
+/* Keep the collapsible menu title consistent */
+.rm-dedicated .rm-editor-controls > details:first-child > summary {
+    color: var(--text-primary);
+}
+
+/* Match Professional Summary field labels */
+.rm-dedicated .rm-editor-controls > details:first-child > label {
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 10px;
+}
+
+/* Match Professional Summary accent headings */
+.rm-dedicated .rm-editor-controls > details:first-child > h3 {
+    color: var(--accent-hover);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 18px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Keep guidance consistent with Professional Summary */
+.rm-dedicated .rm-editor-controls > details:first-child > .rm-appearance-guidance {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    line-height: 1.5;
+}
+
+/* Preserve normal input and selected-value text */
+.rm-dedicated .rm-editor-controls > details:first-child > label > :is(input, select, textarea) {
+    color: var(--text-primary);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+/* STAGE19F5B5B17C_LAYOUT */
+.rm-template-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.rm-template-gallery button {padding:8px;display:grid;gap:6px;text-align:left;}
+.rm-template-gallery button[aria-pressed=true] {border-color:var(--accent);background:rgba(99,102,241,.12);}
+.rm-template-mini {display:grid;gap:4px;height:48px;background:#fff;padding:5px;border-radius:3px;}
+.rm-template-mini i {background:repeating-linear-gradient(to bottom,#aab6c5 0 2px,transparent 2px 7px);}
+.resume-manager .rm-layout-v1 {display:grid;gap:8px;align-items:start;}
+.resume-manager .rm-layout-v1 > * {min-width:0;padding:6px;}
+.resume-manager .rm-layout-v1 section {margin:0;}
+.resume-manager .rm-layout-v1 h1 {font-size:1.65em;}
+.resume-manager .rm-layout-v1 h2 {font-size:1.2em;}
+.resume-manager .rm-layout-v1 h3 {font-size:1.05em;}
+.resume-manager .rm-layout-v1 .rm-record-detail {margin-bottom:8px;}
+.resume-manager .rm-layout-v1 ul {padding-left:1.2em;margin:4px 0;}
+.resume-manager .rm-layout-v1 .rm-resume-profile-picture {max-width:100%;height:auto;aspect-ratio:1;}
+.resume-manager .rm-layout-v1 header p {color:var(--resume-secondary);}

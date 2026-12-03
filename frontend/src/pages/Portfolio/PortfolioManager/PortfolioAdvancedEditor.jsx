@@ -268,9 +268,32 @@ function Editor({ portfolioId, previewOnly }) {
     {error && <p role="alert" className="pm-error">{error}</p>}{message && <p role="status">{message}</p>}
     {preview ? <><p>Private owner preview. Public publication applies separate visibility and security rules.</p>
       {librariesLoading && <p role="status">Loading selected records...</p>}
-      {librariesFailed && <p role="alert">Some selected records could not be loaded.</p>}<PortfolioView portfolio={previewData} mode="preview" /></> : <fieldset disabled={saving} style={{border:0,padding:0,minWidth:0}} className="portfolio-editor">
-      <section className="pm-unified-configuration">
-        <h2>Portfolio Configuration</h2>
+      {librariesFailed && <p role="alert">Some selected records could not be loaded.</p>}<PortfolioView portfolio={previewData} mode="preview" /></> : <div className="pm-split-editor">
+      <div className="pm-live-heading">
+        <div className="pm-actions">
+          <h3>Live Portfolio Preview</h3>
+          <button
+            type="button"
+            className="pm-button"
+            onClick={() => setPreview(true)}
+          >
+            Full Preview
+          </button>
+        </div>
+        <p>Changes appear immediately. Save Draft to keep them.</p>
+      </div>
+      <div className="pm-controls-heading">
+        <button type="button" className="pm-button" onClick={event => event.currentTarget.closest(".pm-split-editor").querySelectorAll("details.pm-editor-disclosure").forEach(panel => { panel.open = false; })}>Collapse all</button>
+      </div>
+      <section className="pm-live-panel" aria-label="Live Portfolio">
+        <div className="pm-unified-live-preview" role="region" aria-label="Scrollable live Portfolio" tabIndex={0}>
+          <PortfolioView portfolio={previewData} mode="preview" />
+        </div>
+      </section>
+      <div className="pm-controls-panel" role="region" aria-label="Portfolio configuration" tabIndex={0}>
+        <fieldset disabled={saving} style={{border:0,padding:0,minWidth:0}} className="portfolio-editor">
+      <details className="pm-editor-disclosure"><summary>Portfolio Configuration</summary><div className="pm-editor-disclosure-body"><section className="pm-unified-configuration">
+
         <div className="pm-unified-fields">
           <label>
             Portfolio Name
@@ -335,22 +358,8 @@ function Editor({ portfolioId, previewOnly }) {
             </select>
           </label>
         </div>
-        <div className="pm-actions">
-          <h3>Live Portfolio Preview</h3>
-          <button
-            type="button"
-            className="pm-button"
-            onClick={() => setPreview(true)}
-          >
-            Full Preview
-          </button>
-        </div>
-        <p>Changes appear immediately. Save Draft to keep them.</p>
-        <div className="pm-unified-live-preview">
-          <PortfolioView portfolio={previewData} mode="preview" />
-        </div>
-      </section>
-      <ProfileInformationSelector
+      </section></div></details>
+      <details className="pm-editor-disclosure"><summary>Profile Information</summary><div className="pm-editor-disclosure-body"><ProfileInformationSelector
         profile={profile}
         selections={draft.profileSelections}
         onChange={v => change("profileSelections", v)}
@@ -371,13 +380,13 @@ function Editor({ portfolioId, previewOnly }) {
             }));
           }
         }}
-      />
+      /></div></details>
 
 
-      <PortfolioHeroSettings profile={profile} portfolioDraft={context} heroSettings={draft.heroSettings} savedResumes={savedResumes} onChange={v => change("heroSettings", v)} />
-      <PortfolioAboutBuilder profile={profile} portfolioDraft={context} about={draft.about} onChange={v => change("about", v)} />
-    <section className="pm-unified-configuration">
-        <h2>Portfolio Sections</h2>
+      <details className="pm-editor-disclosure"><summary>Hero Settings</summary><div className="pm-editor-disclosure-body"><PortfolioHeroSettings profile={profile} portfolioDraft={context} heroSettings={draft.heroSettings} savedResumes={savedResumes} onChange={v => change("heroSettings", v)} /></div></details>
+      <details className="pm-editor-disclosure"><summary>About / Summary</summary><div className="pm-editor-disclosure-body"><PortfolioAboutBuilder profile={profile} portfolioDraft={context} about={draft.about} onChange={v => change("about", v)} /></div></details>
+    <details className="pm-editor-disclosure"><summary>Portfolio Information Selector</summary><div className="pm-editor-disclosure-body"><section className="pm-unified-configuration">
+
         <p>Select the sections and records to include.</p>
 
         <div className="pm-unified-fields">
@@ -427,9 +436,9 @@ function Editor({ portfolioId, previewOnly }) {
           onChange={setItems}
           disabled={saving}
         />
-      </section>
-    </fieldset>}
-    {!previewOnly && !preview && id && !dirty && !saving && <section className="pm-panel"><h2>URLs and publication</h2><PortfolioUrlManager
+      </section></div></details>
+    </fieldset>
+    {!previewOnly && !preview && id && !dirty && !saving && <details className="pm-editor-disclosure"><summary>URLs and publication</summary><div className="pm-editor-disclosure-body"><section className="pm-panel"><PortfolioUrlManager
   portfolioId={id}
   externalRevision={publicationRevision}
   onSaved={version => {
@@ -444,7 +453,9 @@ function Editor({ portfolioId, previewOnly }) {
     synchronizeVersion(version);
     setPublicationRevision(current => current + 1);
   }}
-/></section>}
+/></section></div></details>}
+      </div>
+    </div>}
   </main>;
 }
 export default function PortfolioAdvancedEditor({ previewOnly = false }) {

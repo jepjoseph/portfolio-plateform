@@ -589,3 +589,71 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Stage 20D.7: fit the selector to the editor panel, not the window. */
+.profile-information-selector {
+  box-sizing: border-box;
+  container-type: inline-size;
+  container-name: profile-selector;
+  padding: 16px;
+}
+.profile-information-selection-form,
+.profile-information-picture-choice-preview,
+.profile-information-location-settings {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-information-selection-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile-information-selection-fields > .profile-information-selection-field {
+  grid-column: auto;
+}
+.profile-information-selection-field select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.profile-information-picture-choice-preview {
+  flex-wrap: wrap;
+}
+.profile-information-picture-choice-preview img {
+  box-sizing: border-box;
+  width: min(160px, 100%);
+  height: auto;
+  max-height: 180px;
+  object-fit: contain;
+}
+.profile-information-picture-choice-preview > div {
+  flex: 1 1 140px;
+  max-width: 100%;
+}
+.profile-information-picture-choice-preview strong,
+.profile-information-picture-choice-preview small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.profile-information-selector-header,
+.profile-information-selection-actions,
+.profile-information-selected-item {
+  flex-wrap: wrap;
+}
+.profile-information-location-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container profile-selector (min-width: 520px) {
+  .profile-information-selection-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-information-selection-fields > .profile-information-selection-field:last-child {
+    grid-column: 1 / -1;
+  }
+  .profile-information-location-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-information-location-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+}

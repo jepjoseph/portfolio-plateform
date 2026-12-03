@@ -4,3 +4,44 @@
   --pt-gap: 16px;
   --pt-heading-size: 1.35rem;
 }
+
+/* Stage 20: preview-scoped Developer / Engineer layout */
+.portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-hero {
+  box-sizing: border-box;
+  min-height: 50vh;
+  min-height: 50dvh;
+  align-items: center;
+}
+.portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-purpose-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid var(--pt-border, var(--border-color));
+  border-radius: var(--pt-radius, 8px);
+  background: var(--pt-card, var(--bg-card));
+}
+.portfolio-purpose-tabs button {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pt-text, var(--text-primary));
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.portfolio-purpose-tabs button[aria-pressed="true"] {
+  border-color: var(--pt-accent, var(--accent));
+  box-shadow: inset 0 -3px var(--pt-accent, var(--accent));
+}
+.portfolio-purpose-tabs button:focus-visible { outline: 2px solid var(--pt-accent, var(--accent)); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-hero { min-height: 0; padding: 24px; }
+  .portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-purpose-tabs { padding: 8px; }
+}

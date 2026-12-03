@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch } from "../apiClient.js";
+import { apiGet, apiPost, apiPatch, apiDelete } from "../apiClient.js";
 export function resumePath(id) {
   if (typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new TypeError("Invalid Resume ID.");
   return `/resumes/${id}`;
@@ -15,3 +15,4 @@ const transition = async (id, action, rowVersion, options) => requireData(await 
 export const duplicateResume = (id, version, options) => transition(id, "duplicate", version, options);
 export const archiveResume = (id, version, options) => transition(id, "archive", version, options);
 export const restoreResume = (id, version, options) => transition(id, "restore", version, options);
+export const deleteResume = async (id,rowVersion) => requireData(await apiDelete(resumePath(id),{body:{rowVersion}}),"resume");
