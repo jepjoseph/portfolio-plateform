@@ -1,15 +1,15 @@
 // Resume appearance defaults, version 1. No professional content is modified.
-const keys = ["profile","summary","experience","education","projects","skills","certifications","training","portfolios"];
+const keys = ["profile","summary","experience","education","projects","skills","certifications","training"];
 const layout = (label, ratio, left = [], full = []) => ({label, ratio, placement:Object.fromEntries(keys.map(k=>[k,ratio===100||full.includes(k)?"full":left.includes(k)?"left":"right"]))});
 export const resumeTemplates = {
  classic:layout("Classic Professional",100),
- left_sidebar:layout("Modern Left Sidebar",32,["profile","skills","certifications","training","portfolios"]),
+ left_sidebar:layout("Modern Left Sidebar",32,["profile","skills","certifications","training"]),
  right_sidebar:layout("Modern Right Sidebar",68,["profile","summary","experience","education","projects"]),
  executive:layout("Executive",100),
  balanced:layout("Balanced Two Columns",50,["summary","experience","projects"],["profile"]),
- technical:layout("Technical Professional",35,["profile","skills","certifications","training","portfolios"]),
+ technical:layout("Technical Professional",35,["profile","skills","certifications","training"]),
  academic:layout("Academic",100),
- creative:layout("Creative Professional",38,["profile","skills","training","certifications","portfolios"])
+ creative:layout("Creative Professional",38,["profile","skills","training","certifications"])
 };
 export const resumePurposeDefaults = {
  professional:{template:"classic",style:"professional",font:"helvetica"},student:{template:"classic",style:"modern",font:"helvetica"},researcher:{template:"academic",style:"academic",font:"times"},creative:{template:"creative",style:"modern",font:"helvetica"},developer_engineer:{template:"technical",style:"technical",font:"helvetica"},entrepreneur:{template:"executive",style:"professional",font:"helvetica"},educator:{template:"academic",style:"academic",font:"times"},freelancer:{template:"left_sidebar",style:"modern",font:"helvetica"}
@@ -32,7 +32,7 @@ export function resolveResumeAppearance({purpose,professionalField,visualStyle,o
  const t=resumeTemplates[template];
  const ratio=t.ratio===100?100:Number.isFinite(overrides.ratio)?Math.min(75,Math.max(25,overrides.ratio)):t.ratio;
  const placement=Object.fromEntries(keys.map(k=>[k,ratio===100?"full":pick(overrides.placement?.[k],["full","left","right"],t.placement[k])]));
- return {version:1,template,style,ratio,placement,font:pick(overrides.font,["helvetica","times","courier"],s.font||f.font||p.font),density:pick(overrides.density,["auto","standard","compact","extra"],"auto"),pageSize:pick(overrides.pageSize,["letter","a4"],"letter"),pageTarget:pick(overrides.pageTarget,[1,2,0],1),...Object.fromEntries(["accent","secondary","text","background","sidebar"].map(k=>[k,color(overrides[k],s[k])]))};
+ return {version:1,template,style,ratio,placement,font:pick(overrides.font,["helvetica","times","courier"],s.font||f.font||p.font),density:pick(overrides.density,["auto","standard","compact","extra"],"auto"),pageSize:pick(overrides.pageSize,["letter","a4","legal","a5"],"letter"),pageTarget:pick(overrides.pageTarget,[1,2,0],1),...Object.fromEntries(["accent","secondary","text","background","sidebar"].map(k=>[k,color(overrides[k],s[k])]))};
 }
 export function migrateResumeAppearance(draftData={}) {
  if(draftData.appearanceV1&&typeof draftData.appearanceV1==="object"&&!Array.isArray(draftData.appearanceV1))return {...draftData.appearanceV1};

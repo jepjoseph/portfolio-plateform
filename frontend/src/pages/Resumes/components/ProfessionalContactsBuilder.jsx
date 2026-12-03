@@ -1,0 +1,17 @@
+const fields = {professionalTitle:"Professional title",organization:"Organization",relationship:"Relationship",email:"Email",phone:"Phone",linkedinUrl:"LinkedIn URL",targetPosition:"Referred position"};
+const defaults = {professionalTitle:true,organization:true,relationship:true,email:false,phone:false,linkedinUrl:false,targetPosition:true};
+const clean = v => typeof v === "string" ? v.slice(0,500) : "";
+export function safeWebUrl(value) {
+  try { const url = new URL(value); return ["https:","http:"].includes(url.protocol) ? url.href : ""; } catch { return ""; }
+}
+export function normalizeContacts(value) {
+  return (Array.isArray(value)?value:[]).filter(v=>v&&typeof v==="object").map((v,i)=>({id:clean(v.id)||`legacy-${i}`,type:v.type==="referral"?"referral":"reference",source:v.source==="library"?"library":"manual",sourceRecordId:clean(v.sourceRecordId)||null,fullName:clean(v.fullName),...Object.fromEntries(Object.keys(fields).map(k=>[k,clean(v[k])])),visibleFields:Object.fromEntries(Object.keys(fields).map(k=>[k,v.visibleFields?.[k]===undefined?defaults[k]:v.visibleFields[k]===true])),isVisible:v.isVisible===true,sortOrder:i}));
+}
+export function contactSections(contacts) {
+  return ["reference","referral"].map(type=>({key:type==="reference"?"references":"referrals",title:type==="reference"?"Professional References":"Professional Referrals",records:contacts.filter(c=>c.type===type&&c.isVisible&&c.fullName.trim()).map(c=>({id:c.id,title:c.fullName.trim(),fields:Object.entries(fields).filter(([k])=>c.visibleFields[k]&&c[k].trim()&&(k!=="targetPosition"||type==="referral")).map(([id,label])=>({id,label,values:[c[id].trim()]}))}))})).filter(s=>s.records.length);
+}
+export default function ProfessionalContactsBuilder({contacts,onChange}) {
+  const update=(id,patch)=>onChange(old=>old.map(c=>c.id===id?{...c,...patch}:c));
+  const add=type=>onChange(old=>[...old,...normalizeContacts([{id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`,type}]).map(c=>({...c,sortOrder:old.length}))]);
+  return <div className="rm-professional-contacts"><p>Contacts are private by default. Obtain permission before including another person's information in a resume.</p><div className="rm-actions"><button type="button" disabled={contacts.length>=50} onClick={()=>add("reference")}>Add reference</button><button type="button" disabled={contacts.length>=50} onClick={()=>add("referral")}>Add referral</button><button type="button" disabled title="Future professional contacts library">Select from platform (coming later)</button></div>{!contacts.length&&<p>No professional contacts added.</p>}{contacts.map((c,i)=><article className="rm-card" key={c.id}><h2>{c.type==="reference"?"Reference":"Referral"} {i+1}</h2><label>Full name<input maxLength={500} value={c.fullName} onChange={e=>update(c.id,{fullName:e.target.value})}/></label>{Object.entries(fields).filter(([k])=>k!=="targetPosition"||c.type==="referral").map(([k,label])=><div key={k}><label>{label}<input maxLength={500} value={c[k]} onChange={e=>update(c.id,{[k]:e.target.value})}/></label><label><input type="checkbox" checked={c.visibleFields[k]} onChange={e=>update(c.id,{visibleFields:{...c.visibleFields,[k]:e.target.checked}})}/> Include {label.toLowerCase()} in resume</label></div>)}<label><input type="checkbox" checked={c.isVisible} onChange={e=>update(c.id,{isVisible:e.target.checked})}/> Show this contact on resume</label><button type="button" onClick={()=>onChange(old=>old.filter(v=>v.id!==c.id))}>Remove</button></article>)}</div>;
+}
