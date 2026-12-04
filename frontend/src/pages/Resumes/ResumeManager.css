@@ -229,3 +229,58 @@
 .rm-card-preview-dialog::backdrop {background:#0009;}
 .resume-manager .rm-card-preview-heading {justify-content:space-between;margin-bottom:12px;}
 .resume-manager.rm-card-preview-dialog iframe {width:100%;height:75vh;border:0;}
+
+/* Stage 19F.5: scoped toolbar action accents */
+.rm-editor-toolbar button[data-rm-action] { display:inline-flex; align-items:center; gap:6px; color:var(--rm-action-color); background:transparent; border:1px solid currentColor; }
+.rm-editor-toolbar button[data-rm-action] svg { width:16px; height:16px; flex-shrink:0; }
+.rm-editor-toolbar button[data-rm-action="cancel"] { --rm-action-color:#dc2626; }
+.rm-editor-toolbar button[data-rm-action="preview"] { --rm-action-color:#2563eb; }
+.rm-editor-toolbar button[data-rm-action="pdf"] { --rm-action-color:#c2410c; }
+.rm-editor-toolbar button[data-rm-action="history"] { --rm-action-color:#9333ea; }
+.rm-editor-toolbar button[data-rm-action="draft"] { --rm-action-color:#0369a1; }
+.rm-editor-toolbar button[data-rm-action="save"] { --rm-action-color:#15803d; }
+.rm-editor-toolbar button[data-rm-action]:hover:not(:disabled) { background:color-mix(in srgb,currentColor 10%,transparent); }
+.rm-editor-toolbar button[data-rm-action]:disabled { opacity:.5; cursor:not-allowed; }
+@media (prefers-color-scheme:dark) { .rm-editor-toolbar button[data-rm-action] { color:color-mix(in srgb,var(--rm-action-color) 55%,white); } }
+
+/* History actions share the editor toolbar palette. */
+.rm-documents button[data-rm-action] { display:inline-flex; align-items:center; gap:6px; color:var(--rm-action-color); background:transparent; border:1px solid currentColor; }
+.rm-documents button[data-rm-action] svg { width:16px; height:16px; flex-shrink:0; }
+.rm-documents button[data-rm-action="cancel"] { --rm-action-color:#dc2626; }
+.rm-documents button[data-rm-action="preview"] { --rm-action-color:#2563eb; }
+.rm-documents button[data-rm-action="pdf"] { --rm-action-color:#c2410c; }
+.rm-documents button[data-rm-action="history"] { --rm-action-color:#9333ea; }
+.rm-documents button[data-rm-action="draft"] { --rm-action-color:#0369a1; }
+.rm-documents button[data-rm-action="save"] { --rm-action-color:#15803d; }
+.rm-documents button[data-rm-action]:hover:not(:disabled) { background:color-mix(in srgb,currentColor 10%,transparent); }
+.rm-documents button[data-rm-action]:disabled { opacity:.5; cursor:not-allowed; }
+@media (prefers-color-scheme:dark) { .rm-documents button[data-rm-action] { color:color-mix(in srgb,var(--rm-action-color) 55%,white); } }
+.rm-preserved-draft h2 {display:flex;align-items:center;gap:8px;}
+
+/* Stage 19H: constrain heading icon independently of card grid. */
+.rm-documents .rm-preserved-draft h2 > svg.rm-card-icon { width:18px; height:18px; min-width:18px; max-width:18px; flex:0 0 18px; color:#0284c7; }
+.rm-documents .rm-preserved-draft h2 { font-size:.9rem; line-height:1.35; margin:0 0 6px; }
+.rm-documents .rm-preserved-draft p { margin:0 0 8px; }
+
+/* Stage 19H.2B: saved editable composition preview. */
+.rm-documents .rm-preserved-preview { min-width:0; border-top:1px solid currentColor; padding-top:12px; }
+.rm-documents .rm-preserved-preview iframe { width:100%; height:70vh; border:0; }
+
+/* Stage 19I: compact history cards and inline metadata editing. */
+.rm-version-history .rm-history-heading h2,.rm-version-history .rm-card h2 {display:flex;align-items:center;gap:8px;font-size:.95rem;line-height:1.4;overflow-wrap:anywhere;}
+.rm-version-history .rm-history-heading h2 svg,.rm-version-history .rm-card h2 svg {width:20px;height:20px;flex:0 0 20px;color:#dc2626;}
+.rm-version-history .rm-history-heading h2 svg {color:#9333ea;}
+.rm-version-history .rm-card {border:1px solid var(--border-color);border-radius:12px;padding:16px;display:grid;gap:8px;min-width:0;}
+.rm-version-history .rm-card p {margin:0;font-size:.82rem;overflow-wrap:anywhere;}
+.rm-version-history .rm-history-shield {margin-left:auto;display:flex;}
+.rm-version-history .rm-history-shield svg {color:#16a34a!important;}
+.rm-version-history .rm-card .rm-history-protected {color:#15803d;font-weight:500;}
+.rm-version-history .rm-history-notes {white-space:pre-wrap;}
+.rm-version-history .rm-actions {flex-wrap:wrap;gap:10px;}
+.rm-version-history button[data-rm-action] {border:0;padding:5px 7px;font-size:.8rem;}
+.rm-version-history button[data-rm-action="protect"] {--rm-action-color:#15803d;}
+.rm-version-history button[data-rm-action="unprotect"] {--rm-action-color:#b45309;}
+.rm-version-history button[data-rm-action="delete"] {--rm-action-color:var(--text-secondary);}
+.rm-version-history .rm-history-edit {display:grid;gap:10px;border-top:1px solid var(--border-color);padding-top:12px;}
+.rm-version-history .rm-history-edit label {display:grid;gap:5px;}
+.rm-version-history .rm-history-edit input,.rm-version-history .rm-history-edit textarea {width:100%;box-sizing:border-box;}

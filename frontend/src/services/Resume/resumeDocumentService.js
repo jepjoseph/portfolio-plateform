@@ -20,3 +20,8 @@ export function fetchResumePdf(id, documentId, download = false, options = {}) {
 
 export const restoreResumeVersion=async(id,doc,version,options)=>requireData(await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/restore`,{rowVersion:version},options),"document");
 export const exitResumeHistory=async(id,version)=>requireData(await apiPost(`${path(id)}/exit-history`,{rowVersion:version}),"exited");
+
+export const saveHistoricalPdf=async(id,doc,version)=>{const result=await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/save-pdf`,{rowVersion:version});requireData(result,"document");requireData(result,"rowVersion");return result.data;};
+
+export const listResumeHistory=async(id,options)=>requireData(await apiGet(`${path(id)}/history`,options),"documents");
+export const updateResumeVersionMetadata=async(id,doc,expected,values,options)=>requireData(await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/metadata`,{expected,values},options),"metadata");
