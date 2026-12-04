@@ -26,3 +26,233 @@
     font-size: 1.2rem;
   }
 }
+
+/* Shared container rules from Private Preview */
+
+.portfolio-shared-viewport { container: portfolio-live / inline-size; position: relative; }
+.portfolio-shared-viewport .portfolio-view { box-sizing: border-box; min-width: 0; overflow-wrap: anywhere; }
+.portfolio-shared-viewport .portfolio-view--has-background::before { position: absolute; }
+.portfolio-shared-viewport :is(.portfolio-hero, .portfolio-hero-main, .portfolio-hero-actions, .portfolio-view-main, .portfolio-view-section, .portfolio-view-entry, .portfolio-view-project-content, .portfolio-navigation-links, .portfolio-purpose-tabs) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.portfolio-shared-viewport :is(.portfolio-hero-button, .portfolio-view-project-link, .portfolio-navigation-links a) { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: center; }
+.portfolio-shared-viewport .portfolio-hero-identity h1 { font-size: clamp(1.85rem, 5cqi, 3.7rem); }
+.portfolio-shared-viewport .portfolio-hero-title { font-size: clamp(.9rem, 2cqi, 1.15rem); }
+.portfolio-shared-viewport .portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-hero-identity h1 { font-size: clamp(1.4rem, 2.2cqi, 2rem); }
+.portfolio-shared-viewport .portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-hero { min-height: clamp(240px, 48cqi, 50dvh); }
+.portfolio-shared-viewport .portfolio-view[data-purpose-layout="creative-v1"] .portfolio-hero { min-height: clamp(260px, 60cqi, 650px); }
+.portfolio-shared-viewport .portfolio-view[data-purpose-layout="entrepreneur-v1"] .portfolio-hero { min-height: clamp(240px, 48cqi, 520px); }
+.portfolio-shared-viewport .portfolio-purpose-tabs { flex-wrap: wrap; }
+.portfolio-shared-viewport .portfolio-purpose-tabs button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.portfolio-shared-viewport .portfolio-view :is(img, video, iframe) { max-width: 100%; }
+
+@container portfolio-live (max-width: 950px) {
+  .portfolio-shared-viewport .portfolio-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    min-height: auto;
+  }.portfolio-shared-viewport .portfolio-hero-actions {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
+
+@container portfolio-live (max-width: 900px) {
+  .portfolio-shared-viewport .portfolio-view-title-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }.portfolio-shared-viewport .portfolio-view-projects {
+    grid-template-columns: 1fr;
+  }.portfolio-shared-viewport .portfolio-view-project {
+    grid-template-columns: minmax(230px, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: minmax(280px, auto);
+  }.portfolio-shared-viewport .portfolio-view-project-media {
+    border-right: 1px solid var(--border-color);
+    border-bottom: none;
+  }
+}
+
+@container portfolio-live (max-width: 900px) {
+  .portfolio-shared-viewport .portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-layout:has(> aside) {grid-template-columns:minmax(0,1fr);}
+}
+
+@container portfolio-live (max-width: 850px) {
+  .portfolio-shared-viewport .portfolio-navigation {
+    flex-wrap: wrap;
+  }.portfolio-shared-viewport .portfolio-navigation-toggle {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+  }.portfolio-shared-viewport .portfolio-navigation-toggle span {
+    width: 17px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--text-secondary);
+  }.portfolio-shared-viewport .portfolio-navigation-links {
+    width: 100%;
+    display: none;
+    align-items: stretch;
+    flex-direction: column;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+  }.portfolio-shared-viewport .portfolio-navigation-links--open {
+    display: flex;
+  }.portfolio-shared-viewport .portfolio-navigation-links a {
+    padding: 11px;
+  }
+}
+
+@container portfolio-live (max-width: 768px) {
+  .portfolio-shared-viewport .portfolio-view[data-portfolio-theme="enabled"] {
+    width: calc(100% - 12px);
+    padding: 8px;
+  }.portfolio-shared-viewport .portfolio-view[data-portfolio-theme="enabled"]
+  .portfolio-view-section {
+    padding: 18px;
+  }.portfolio-shared-viewport .portfolio-view[data-portfolio-theme="enabled"]
+  .portfolio-view-entry > header {
+    flex-wrap: wrap;
+  }
+}
+
+@container portfolio-live (max-width: 700px) {
+  .portfolio-shared-viewport .portfolio-hero {
+    padding: 28px;
+    border-radius: var(--radius-lg);
+  }.portfolio-shared-viewport .portfolio-hero-main {
+    align-items: flex-start;
+    flex-direction: column;
+  }.portfolio-shared-viewport .portfolio-hero-picture {
+    width: 100px;
+    height: 100px;
+    border-radius: 25px;
+  }.portfolio-shared-viewport .portfolio-hero-identity h1 {
+    font-size: 2.15rem;
+  }
+}
+
+@container portfolio-live (max-width: 700px) {
+  .portfolio-shared-viewport .portfolio-view {
+    width: calc(100% - 16px);
+    margin-top: 8px;
+  }.portfolio-shared-viewport .portfolio-view-section {
+    padding: 22px;
+    scroll-margin-top: 85px;
+  }.portfolio-shared-viewport .portfolio-view-title-cards,
+  .portfolio-shared-viewport .portfolio-view-contact-grid,
+  .portfolio-shared-viewport .portfolio-view-social-links {
+    grid-template-columns: 1fr;
+  }.portfolio-shared-viewport .portfolio-view-entry > header {
+    flex-direction: column;
+    gap: 7px;
+  }.portfolio-shared-viewport .portfolio-view-project {
+    grid-template-columns: 1fr;
+    grid-template-rows: 220px auto;
+  }.portfolio-shared-viewport .portfolio-view-project-media {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }.portfolio-shared-viewport .portfolio-view-project-placeholder {
+    min-height: 220px;
+  }
+}
+
+@container portfolio-live (max-width: 650px) {
+  .portfolio-shared-viewport .ppa-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }.portfolio-shared-viewport .ppa-document {
+    grid-template-columns: auto minmax(0, 1fr);
+  }.portfolio-shared-viewport .ppa-document-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@container portfolio-live (max-width: 600px) {
+  .portfolio-shared-viewport .portfolio-view-resume-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }.portfolio-shared-viewport .portfolio-view-resume-card > a {
+    width: 100%;
+  }
+}
+
+@container portfolio-live (max-width: 600px) {
+  .portfolio-shared-viewport .ppd-metadata {
+    grid-template-columns: 1fr;
+  }.portfolio-shared-viewport .ppd-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@container portfolio-live (max-width: 480px) {
+  .portfolio-shared-viewport .portfolio-hero {
+    padding: 22px;
+  }.portfolio-shared-viewport .portfolio-hero-identity h1 {
+    font-size: 1.85rem;
+  }.portfolio-shared-viewport .portfolio-hero-title {
+    font-size: 0.9rem;
+  }.portfolio-shared-viewport .portfolio-hero-tagline {
+    font-size: 0.8rem;
+  }.portfolio-shared-viewport .portfolio-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }.portfolio-shared-viewport .portfolio-hero-button {
+    width: 100%;
+  }
+}
+
+@container portfolio-live (max-width: 480px) {
+  .portfolio-shared-viewport .portfolio-view-section {
+    padding: 18px;
+  }.portfolio-shared-viewport .portfolio-view-project-content {
+    padding: 17px;
+  }.portfolio-shared-viewport .portfolio-view-project-details {
+    width: 100%;
+  }.portfolio-shared-viewport .portfolio-view-project-details > span {
+    width: 100%;
+  }.portfolio-shared-viewport .portfolio-view-project-link {
+    width: 100%;
+    box-sizing: border-box;
+  }.portfolio-shared-viewport .portfolio-view-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@container portfolio-live (max-width: 480px) {
+  .portfolio-shared-viewport .portfolio-view[data-portfolio-theme="enabled"]
+  .portfolio-view-section {
+    padding: 14px;
+  }.portfolio-shared-viewport .portfolio-view[data-portfolio-theme="enabled"]
+  .portfolio-view-section-header h2 {
+    font-size: 1.2rem;
+  }
+}
+
+@container portfolio-live (max-width: 900px) {
+  .portfolio-shared-viewport .portfolio-view[data-purpose-layout="researcher-v1"] .portfolio-research-layout:has(> aside) { grid-template-columns: minmax(0, 1fr); }
+}
+@container portfolio-live (max-width: 700px) {
+  .portfolio-shared-viewport .portfolio-view .portfolio-hero { padding: 22px; flex-direction: column; }
+  .portfolio-shared-viewport .portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-hero { min-height: 0; padding: 24px; }
+  .portfolio-shared-viewport .portfolio-view[data-purpose-layout="developer-tabs-v1"] .portfolio-purpose-tabs { padding: 8px; }
+  .portfolio-shared-viewport .portfolio-view-projects { grid-template-columns: minmax(0, 1fr); }
+  .portfolio-shared-viewport .portfolio-view-project { grid-template-columns: minmax(0, 1fr); }
+  .portfolio-shared-viewport .portfolio-hero-actions { max-width: 100%; }
+}
+@container portfolio-live (max-width: 480px) {
+  .portfolio-shared-viewport .portfolio-view .portfolio-hero { padding: 18px; }
+  .portfolio-shared-viewport .portfolio-hero-identity h1 { font-size: 1.85rem; }
+  .portfolio-shared-viewport .portfolio-view-section { padding: 14px; }
+  .portfolio-shared-viewport .portfolio-view-project-content { padding: 14px; }
+  .portfolio-shared-viewport .portfolio-view :is(.portfolio-view-contact-card a, .portfolio-view-contact-card strong, .portfolio-view-social-link small) { white-space: normal; overflow-wrap: anywhere; }
+}
+
+.portfolio-shared-viewport { min-width: 0; width: 100%; }
+.portfolio-shared-viewport .portfolio-view :is(p,h1,h2,h3,h4,li,a,span,strong,small) { overflow-wrap: anywhere; }
+.portfolio-shared-viewport .portfolio-view :is(.portfolio-view-entry,.portfolio-view-project,.portfolio-view-contact-card,.portfolio-view-social-link,.portfolio-resume-asset) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.portfolio-shared-viewport .portfolio-view :is(.portfolio-view-contact-card a,.portfolio-view-contact-card strong,.portfolio-view-social-link small) { white-space: normal; }

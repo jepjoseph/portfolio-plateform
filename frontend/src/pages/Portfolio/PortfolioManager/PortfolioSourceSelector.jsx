@@ -1,4 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { listResumes } from "../../../services/Resume/resumeService.js";
+import { listResumeDocuments } from "../../../services/Resume/resumeDocumentService.js";
+function resumeSettings(record) { return {resumeDetails:{schemaVersion:1,documentVersionMode:"fixed",documentId:record.currentDocumentId,displayMode:"card",allowView:true,allowDownload:true,enablePiP:true,showDescription:true,showUpdatedDate:false}}; }
+function ResumeSettings({record,value,onChange,disabled}) {
+  const [docs,setDocs]=useState([]); const [error,setError]=useState(false);
+  useEffect(()=>{let active=true; listResumeDocuments(record.id).then(v=>{if(active)setDocs(v);}).catch(()=>{if(active)setError(true);});return()=>{active=false;};},[record.id]);
+  const update=(key,v)=>onChange({...value,[key]:v});
+  return <div className="pm-source-content"><p>Review this PDF for private contact information before publication. Publication is not enabled yet.</p>{error&&<p role="alert">Could not load PDF versions.</p>}<label>Fixed PDF version<select disabled={disabled||error} value={value.documentId} onChange={e=>update("documentId",e.target.value)}>{!docs.some(d=>d.id===value.documentId)&&<option value={value.documentId}>Selected PDF</option>}{docs.map(d=><option key={d.id} value={d.id}>Version {d.documentVersion} - {d.originalFileName}</option>)}</select></label><label>Display style<select disabled={disabled} value={value.displayMode} onChange={e=>update("displayMode",e.target.value)}>{["card","button","embedded"].map(v=><option key={v}>{v}</option>)}</select></label>{[["allowView","Allow viewing"],["allowDownload","Show download"],["enablePiP","Enable PiP"],["showDescription","Show description"],["showUpdatedDate","Show updated date"]].map(([key,label])=><label key={key}><input type="checkbox" disabled={disabled} checked={value[key]} onChange={e=>update(key,e.target.checked)}/>{label}</label>)}</div>;
+}
 import ProjectDisplaySettings from "./ProjectDisplaySettings.jsx";
 
 import { useProjectData } from "../../../context/ProjectDataContext.jsx";
@@ -39,6 +48,7 @@ function recordLabel(record, sectionKey) {
       record.name,
       record.title,
     ],
+    resume: [record.title],
     training: [
       record.title,
       record.name,
@@ -135,7 +145,7 @@ function LibrarySelector({
         sourceType,
         sourceRecordId: record.id,
         sortOrder: selected.length,
-        settings: {},
+        settings: sectionKey === "resume" ? resumeSettings(record) : {},
       },
     ]);
   };
@@ -153,7 +163,7 @@ function LibrarySelector({
         sourceType,
         sourceRecordId: record.id,
         sortOrder: selected.length + index,
-        settings: {},
+        settings: sectionKey === "resume" ? resumeSettings(record) : {},
       }));
 
     onChange([...items, ...additions]);
@@ -245,6 +255,7 @@ function LibrarySelector({
                 )}
               </label>
               {checked && sectionKey === "projects" && <ProjectDisplaySettings record={record} disabled={locked} value={selected.find(item=>recordKey(item.sourceRecordId)===recordKey(record.id))?.settings?.projectDetails} onChange={value=>onChange(items.map(item=>item.sectionKey===sectionKey && recordKey(item.sourceRecordId)===recordKey(record.id)?{...item,settings:{...item.settings,projectDetails:value}}:item))}/>}
+              {checked && sectionKey === "resume" && <ResumeSettings record={record} disabled={locked} value={selected.find(item=>recordKey(item.sourceRecordId)===recordKey(record.id)).settings.resumeDetails} onChange={value=>onChange(items.map(item=>item.sectionKey===sectionKey&&recordKey(item.sourceRecordId)===recordKey(record.id)?{...item,settings:{...item.settings,resumeDetails:value}}:item))}/>}
               </div>
             );
           })}
@@ -380,7 +391,10 @@ export default function PortfolioSourceSelector({
   const certifications = useCertificationData();
   const training = useTrainingData();
 
+  const [resumes,setResumes]=useState({isLoading:true,error:null,records:[]});
+  useEffect(()=>{let active=true;listResumes().then(records=>{if(active)setResumes({isLoading:false,error:null,records:records.filter(r=>r.recordStatus==="active"&&r.currentDocumentId)});}).catch(error=>{if(active)setResumes({isLoading:false,error,records:[]});});return()=>{active=false;};},[]);
   const libraries = {
+    resume:{label:"Resume",library:resumes,records:resumes.records},
     projects: {
       label: "Projects",
       library: projects,
@@ -440,34 +454,6 @@ export default function PortfolioSourceSelector({
                   onSectionVisibilityChange
                 }
               />
-            );
-          }
-
-          if (section.sectionKey === "resume") {
-            return (
-              <details key={section.sectionKey} className="pm-source-library">
-        <summary>
-          <strong>Resume</strong>
-          <span>Not available yet</span>
-        </summary>
-
-        <div className="pm-source-content">
-          <label className="pm-source-record">
-            <input
-              type="checkbox"
-              checked={false}
-              disabled
-              readOnly
-            />
-            <span>Link a Resume</span>
-          </label>
-
-          <p>
-            Resume selection will become available after
-            Resume persistence and migration are completed.
-          </p>
-        </div>
-      </details>
             );
           }
 

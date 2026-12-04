@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useProfileData } from "../../../context/ProfileDataContext";
-import { useResumeData } from "../../../context/ResumeDataContext";
+import { listResumes } from "../../../services/Resume/resumeService.js";
 import { useProjectData } from "../../../context/ProjectDataContext.jsx";
 import { useExperienceData } from "../../../context/ExperienceDataContext.jsx";
 import { useEducationData } from "../../../context/EducationDataContext.jsx";
@@ -30,7 +30,8 @@ function Editor({ portfolioId, previewOnly }) {
   const id = portfolioId || createdId;
   const [creationUncertain, setCreationUncertain] = useState(false);
   const { profile } = useProfileData();
-  const { savedResumes = [] } = useResumeData();
+  const [savedResumes,setSavedResumes]=useState([]);
+  useEffect(()=>{let active=true;listResumes().then(records=>{if(active)setSavedResumes(records.filter(r=>r.recordStatus==="active"&&r.currentDocumentId).map(r=>({...r,resumeName:r.title})));}).catch(()=>{if(active)setSavedResumes([]);});return()=>{active=false;};},[]);
   const { projects = [] } = useProjectData();
   const experienceLibrary = useExperienceData();
   const educationLibrary = useEducationData();
@@ -238,7 +239,11 @@ function Editor({ portfolioId, previewOnly }) {
       .filter(section => section.isVisible === true)
       .map(section => section.sectionKey),
   };
-  const resume = savedResumes.find(r => r.id === draft.heroSettings.featuredResumeId && r.isShownOnPortfolio);
+  const selectedResumes = selectRecords("resume", savedResumes).map(record => {
+    const details = items.find(item => item.sectionKey === "resume" && String(item.sourceRecordId).toLowerCase() === String(record.id).toLowerCase())?.settings?.resumeDetails;
+    return { id: record.id, title: record.title, description: record.description, updatedAt: record.updatedAt, details };
+  }).filter(record => record.details?.documentVersionMode === "fixed" && record.details.documentId);
+  const resume = visibility.resume !== false ? selectedResumes.find(record => record.id === draft.heroSettings.featuredResumeId && record.details.allowView) : null;
   const previewData = { ...context, purpose: configuration.purpose, professionalField: configuration.professionalField, style: draft.heroSettings.portfolioStyle, selectedProfile: {
       ...buildSelectedProfile(profile, draft.profileSelections),
       locations: (() => {
@@ -257,6 +262,7 @@ function Editor({ portfolioId, previewOnly }) {
       })(),
     }, projects: selectedProjects.map(project => applyProjectDisplay(createPublicProject(project), items.find(item => item.sectionKey === "projects" && String(item.sourceRecordId).toLowerCase() === String(project.id).toLowerCase())?.settings?.projectDetails)),
     featuredResume: resume || null,
+    privateResumeRecords: selectedResumes,
     experiences: selectedExperiences,
     education: selectedEducation,
     skills: selectedSkills,
@@ -383,7 +389,7 @@ function Editor({ portfolioId, previewOnly }) {
       /></div></details>
 
 
-      <details className="pm-editor-disclosure"><summary>Hero Settings</summary><div className="pm-editor-disclosure-body"><PortfolioHeroSettings profile={profile} portfolioDraft={context} heroSettings={draft.heroSettings} savedResumes={savedResumes} onChange={v => change("heroSettings", v)} /></div></details>
+      <details className="pm-editor-disclosure"><summary>Hero Settings</summary><div className="pm-editor-disclosure-body"><PortfolioHeroSettings profile={profile} portfolioDraft={context} heroSettings={draft.heroSettings} savedResumes={savedResumes.filter(r=>items.some(i=>i.sectionKey==="resume"&&i.sourceRecordId===r.id))} onChange={v => change("heroSettings", v)} /></div></details>
       <details className="pm-editor-disclosure"><summary>About / Summary</summary><div className="pm-editor-disclosure-body"><PortfolioAboutBuilder profile={profile} portfolioDraft={context} about={draft.about} onChange={v => change("about", v)} /></div></details>
     <details className="pm-editor-disclosure"><summary>Portfolio Information Selector</summary><div className="pm-editor-disclosure-body"><section className="pm-unified-configuration">
 

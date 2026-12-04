@@ -21,6 +21,7 @@ export const SECTION_SOURCE_TYPES = Object.freeze({
   skills: "skill",
   certifications: "certification",
   training: "training",
+  resume: "resume",
 });
 
 export function createDefaultSections() {

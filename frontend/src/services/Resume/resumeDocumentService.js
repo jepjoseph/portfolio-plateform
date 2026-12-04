@@ -17,3 +17,6 @@ export function fetchResumePdf(id, documentId, download = false, options = {}) {
   const doc = resumePath(documentId).split("/").pop();
   return apiGet(`${path(id)}/${doc}/${download ? "download" : "preview"}`, {...options, responseType: "pdf"});
 }
+
+export const restoreResumeVersion=async(id,doc,version,options)=>requireData(await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/restore`,{rowVersion:version},options),"document");
+export const exitResumeHistory=async(id,version)=>requireData(await apiPost(`${path(id)}/exit-history`,{rowVersion:version}),"exited");

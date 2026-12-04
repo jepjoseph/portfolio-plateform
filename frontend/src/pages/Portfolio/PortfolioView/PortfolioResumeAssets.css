@@ -1,0 +1,6 @@
+.portfolio-resume-asset { border: 1px solid currentColor; border-radius: 12px; padding: 1rem; margin-block: 1rem; overflow: hidden; }
+.portfolio-resume-asset h3 { margin-block: 0 .5rem; }
+.portfolio-resume-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.portfolio-resume-actions button { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: .6rem 1rem; cursor: pointer; }
+.portfolio-resume-asset iframe { width: 100%; height: min(75vh, 850px); min-height: 320px; border: 0; margin-top: 1rem; }
+.portfolio-resume-button { padding: .75rem; }

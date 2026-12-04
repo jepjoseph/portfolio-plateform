@@ -19,6 +19,7 @@ import {
 } from "../../../services/Project/projectUtils.js";
 
 import PortfolioHero from "../components/PortfolioHero/PortfolioHero";
+import PortfolioResumeAssets from "./PortfolioResumeAssets.jsx";
 import PortfolioNavigation from "../components/PortfolioNavigation/PortfolioNavigation";
 
 import PortfolioProjectDetails from "./PortfolioProjectDetails.jsx";
@@ -103,9 +104,8 @@ function getItemText(item, fields = []) {
  * =========================================
  */
 
-// Purpose layouts are preview-only until publication layout versioning is enabled.
-function resolvePurposeLayout(portfolio, isPreview) {
-  if (!isPreview) return "classic";
+// Shared purpose layout for all Portfolio presentation modes.
+function resolvePurposeLayout(portfolio) {
   const layouts = { professional: "professional-v1", student: "student-v1", researcher: "researcher-v1", creative: "creative-v1", developer_engineer: "developer-tabs-v1", entrepreneur: "entrepreneur-v1", educator: "educator-v1", freelancer: "freelancer-v1" };
   return Object.hasOwn(layouts, portfolio?.purpose) ? layouts[portfolio.purpose] : "classic";
 }
@@ -206,6 +206,7 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
     locations.length > 0 ||
     socialLinks.length > 0;
 
+  const resumeRecords = snapshotMode ? ((previewAssets || projectRoute) ? portfolio.previewResumeRecords : null) : mode === "preview" ? portfolio.privateResumeRecords : null;
   const contentSections = {
     summary: isSectionVisible("summary") && aboutText && (
           <section id="about" className="portfolio-view-section">
@@ -346,7 +347,14 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
             </div>
           </section>
 ),
-    resume: isSectionVisible("resume") && featuredResume && (
+    resume: Array.isArray(resumeRecords) ? (
+      isSectionVisible("resume") && resumeRecords.length > 0 && (
+        <section id="resume" className="portfolio-view-section">
+          <header className="portfolio-view-section-header"><span>Career Documents</span><h2>Resumes</h2></header>
+          {resumeRecords.map(record => <PortfolioResumeAssets key={`${record.id}:${record.details.documentId}`} record={record} publicRoute={snapshotMode && !previewAssets ? projectRoute : ""} />)}
+        </section>
+      )
+    ) : isSectionVisible("resume") && featuredResume && (
           <section id="resume" className="portfolio-view-section">
             <header className="portfolio-view-section-header">
               <span>Career Document</span>
@@ -510,7 +518,7 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
   const visibleKeys = orderedKeys.filter(key => Boolean(contentSections[key]));
   const linkMetadata = {"summary": {"id": "about", "label": "About"}, "experience": {"id": "experience", "label": "Experience"}, "skills": {"id": "skills", "label": "Skills"}, "projects": {"id": "projects", "label": "Projects"}, "education": {"id": "education", "label": "Education"}, "certifications": {"id": "certifications", "label": "Certifications"}, "training": {"id": "training", "label": "Training"}, "resume": {"id": "resume", "label": "Resume"}, "contact": {"id": "contact", "label": "Contact"}};
   const renderedLinks = visibleKeys.filter(key => linkMetadata[key]).map(key => linkMetadata[key]);
-  const purposeLayout = resolvePurposeLayout(portfolio, !projectRoute && (mode === "preview" || previewAssets));
+  const purposeLayout = resolvePurposeLayout(portfolio);
   const tabbed = purposeLayout === "developer-tabs-v1";
   const tabs = visibleKeys.map(key => ({key, label: linkMetadata[key]?.label || "Expertise"}));
   const activeSection = visibleKeys.includes(selectedSection) ? selectedSection : visibleKeys[0];
@@ -539,6 +547,7 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
   );
 
   return (
+    <div className="portfolio-shared-viewport">
     <div
       id="top"
       data-purpose-layout={purposeLayout}
@@ -602,6 +611,7 @@ function PortfolioView({ portfolio, mode = "public", snapshotMode = false, proje
       </footer>
       </>
       )}
+    </div>
     </div>
   );
 }

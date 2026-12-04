@@ -1,7 +1,7 @@
 export function adaptPublicSnapshot(snapshot) {
   if (snapshot?.schemaVersion !== 1 || !Array.isArray(snapshot.sections)) return null;
   const keys = ["profile", "summary", "projects", "experience", "education", "skills", "certifications", "training", "resume"];
-  const sectionVisibility = Object.fromEntries(keys.map(key => [key, key !== "resume" && snapshot.sections.some(s => s.sectionKey === key && s.isVisible === true)]));
+  const sectionVisibility = Object.fromEntries(keys.map(key => [key, (key !== "resume" || Array.isArray(snapshot.resumeRecords)) && snapshot.sections.some(s => s.sectionKey === key && s.isVisible === true)]));
   const list = (key, field) => sectionVisibility[key] && Array.isArray(snapshot[field]) ? snapshot[field] : [];
   const profile = sectionVisibility.profile ? snapshot.selectedProfile || {} : {};
   const text = value => typeof value === "string" ? value : "";
@@ -27,7 +27,8 @@ export function adaptPublicSnapshot(snapshot) {
     portfolioName: text(snapshot.title),
     purpose: snapshot.purpose, professionalField: snapshot.professionalField, style: snapshot.style,
     sectionVisibility,
-    sectionOrder: [...new Set(snapshot.sections.filter(s => s.isVisible === true && keys.includes(s.sectionKey) && s.sectionKey !== "resume").sort((a,b) => a.sortOrder - b.sortOrder).map(s => s.sectionKey))],
+    previewResumeRecords: list("resume", "resumeRecords"),
+    sectionOrder: [...new Set(snapshot.sections.filter(s => s.isVisible === true && keys.includes(s.sectionKey) && sectionVisibility[s.sectionKey]).sort((a,b) => a.sortOrder - b.sortOrder).map(s => s.sectionKey))],
     selectedProfile: {
       locations: Array.isArray(profile.locations)
         ? profile.locations.map(location => ({
