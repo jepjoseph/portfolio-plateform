@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import PasswordRecovery from "../Auth/PasswordRecovery/PasswordRecovery.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 import {
@@ -122,6 +123,34 @@ function getDeviceIcon(deviceName) {
  * Settings Page
  * =========================================
  */
+
+function SettingsResetDialog() {
+  const dialog = useRef(null);
+  const trigger = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const node = dialog.current;
+    const previousOverflow = document.body.style.overflow;
+    node.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      if (node.open) node.close();
+      document.body.style.overflow = previousOverflow;
+      trigger.current?.focus();
+    };
+  }, [open]);
+  function close() { if (!busy) setOpen(false); }
+  return <>
+    <button ref={trigger} type="button" className="settings-reset-link" onClick={() => setOpen(true)}>Reset Password</button>
+    {open && <dialog ref={dialog} className="settings-reset-dialog" aria-labelledby="settings-reset-heading" onCancel={event => { event.preventDefault(); close(); }}>
+      <header className="settings-reset-dialog-header"><h2 id="settings-reset-heading">Reset password</h2><button type="button" aria-label="Close password reset" disabled={busy} onClick={close}>×</button></header>
+      <PasswordRecovery modal onBusyChange={setBusy} />
+      <button type="button" className="settings-reset-cancel" disabled={busy} onClick={close}>Cancel</button>
+    </dialog>}
+  </>;
+}
 
 function Settings() {
   const { user, session: authenticatedSession } = useAuth();
@@ -387,11 +416,10 @@ function Settings() {
         <div>
           <span className="settings-eyebrow">Account settings</span>
 
-          <h1>Security and active sessions</h1>
+          <h1>Settings</h1>
 
           <p>
-            Review the devices currently signed in to your account and revoke
-            access from devices you no longer recognize or use.
+            Manage your account, password and active sessions.
           </p>
         </div>
 
@@ -402,7 +430,11 @@ function Settings() {
         </div>
       </header>
 
-      <section className="settings-security-summary">
+      <details className="settings-accordion">
+        <summary><span className="settings-summary-icon" aria-hidden="true">&#9673;</span><span><strong>Account</strong><small>Account information and protection</small></span></summary>
+        <div className="settings-accordion-body">
+          <div className="settings-account-summary"><span>Signed in as</span><strong>{user?.email || "Authenticated user"}</strong></div>
+          <div className="settings-security-summary">
         <article>
           <span className="settings-summary-icon" aria-hidden="true">
             ✓
@@ -418,6 +450,22 @@ function Settings() {
           </div>
         </article>
 
+
+          </div>
+        </div>
+      </details>
+      <details className="settings-accordion">
+        <summary><span className="settings-summary-icon" aria-hidden="true">&#128274;</span><span><strong>Reset Password</strong><small>Manage your account password</small></span></summary>
+        <div className="settings-accordion-body">
+          <h2>Reset your password</h2>
+          <p>Verify your email to choose a new password. All sessions will be signed out after a successful reset.</p>
+          <SettingsResetDialog />
+        </div>
+      </details>
+      <details className="settings-accordion">
+        <summary><span className="settings-summary-icon" aria-hidden="true">&#9671;</span><span><strong>Sessions</strong><small>Manage active sessions and connected devices</small></span></summary>
+        <div className="settings-accordion-body">
+          <div className="settings-security-summary">
         <article>
           <span className="settings-summary-icon" aria-hidden="true">
             ◇
@@ -450,8 +498,8 @@ function Settings() {
             </p>
           </div>
         </article>
-      </section>
 
+          </div>
       {pageError ? (
         <div className="settings-message settings-message--error" role="alert">
           <span aria-hidden="true">!</span>
@@ -625,6 +673,11 @@ function Settings() {
         </div>
       </section>
 
+        </div>
+      </details>
+      <details className="settings-accordion">
+        <summary><span className="settings-summary-icon" aria-hidden="true">&#10003;</span><span><strong>Security guidance</strong><small>Protect your account and devices</small></span></summary>
+        <div className="settings-accordion-body">
       <section className="settings-security-guidance">
         <div>
           <span className="settings-eyebrow">Security guidance</span>
@@ -649,6 +702,8 @@ function Settings() {
           </li>
         </ol>
       </section>
+        </div>
+      </details>
     </div>
   );
 }

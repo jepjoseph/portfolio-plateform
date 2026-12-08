@@ -35,6 +35,7 @@ const Login = lazy(() => import("./pages/Auth/Login/Login"));
 const LoginVerify = lazy(() => import("./pages/Auth/LoginVerify/LoginVerify"));
 const Register = lazy(() => import("./pages/Auth/Register/Register"));
 const RegisterVerify = lazy(() => import("./pages/Auth/RegisterVerify/RegisterVerify"));
+const PasswordRecovery = lazy(() => import("./pages/Auth/PasswordRecovery/PasswordRecovery"));
 const SetPassword = lazy(() => import("./pages/Auth/SetPassword/SetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const Portfolio = lazy(() => import("./pages/Portfolio/Portfolio"));
@@ -182,6 +183,11 @@ function App() {
      * =====================================
      */
 
+    {
+      path: "auth/forgot-password",
+      element: <AuthLayout />,
+      children: [{ index: true, element: <PasswordRecovery /> }],
+    },
     {
       element: <GuestRoute />,
 

@@ -705,7 +705,7 @@
    ========================================= */
 
 /* Auth navigation overlap fix */
-@media (min-width: 821px) and (max-width: 1450px) {
+@media (min-width: 821px) {
   .auth-layout-presentation-home {
     position: relative;
     top: auto;
@@ -820,5 +820,53 @@
     gap: 12px;
 
     padding: 18px 18px max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Stage 21: wide desktop header stays entirely inside the presentation panel. */
+@media (width > 1450px) {
+  .auth-layout-presentation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: 10px;
+    padding-inline: clamp(12px, 1.5vw, 32px);
+    align-items: start;
+  }
+  .auth-layout-presentation-content { display: contents; }
+  .auth-layout-presentation-content > .auth-layout-brand {
+    grid-area: 1 / 2;
+    align-self: center;
+    white-space: nowrap;
+  }
+  .auth-layout-presentation-home {
+    grid-area: 1 / 3;
+    width: auto;
+    justify-content: center;
+    position: static;
+    transform: none;
+    align-self: center;
+  }
+  .auth-layout-presentation-home .public-navigation-auth {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .auth-layout-presentation-home .public-navigation-link {
+    padding-inline: clamp(5px, 0.5vw, 14px);
+  }
+  .auth-layout-presentation-content > .auth-layout-introduction {
+    grid-area: 2 / 1 / 3 / -1;
+    width: min(100%, 590px);
+    justify-self: center;
+    align-self: end;
+  }
+  .auth-layout-presentation-content > .auth-layout-feature-list {
+    grid-area: 3 / 1 / 4 / -1;
+    width: min(100%, 590px);
+    justify-self: center;
+  }
+  .auth-layout-presentation-footer {
+    grid-area: 4 / 1 / 5 / -1;
+    justify-self: center;
   }
 }

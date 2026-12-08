@@ -48,8 +48,9 @@ function formatRemainingTime(remainingMilliseconds) {
  * =========================================
  */
 
-function RegisterVerify() {
-  const location = useLocation();
+function RegisterVerify({ recovery = null } = {}) {
+  const routeLocation = useLocation();
+  const location = recovery ? {state: recovery.state} : routeLocation;
 
   const navigate = useNavigate();
 
@@ -94,7 +95,7 @@ function RegisterVerify() {
     ),
   );
 
-  const isSubmitting = operation === AUTH_OPERATION.VERIFYING_REGISTRATION;
+  const isSubmitting = recovery ? recovery.busy : operation === AUTH_OPERATION.VERIFYING_REGISTRATION;
 
   const remainingMilliseconds = expirationTime
     ? expirationTime - currentTime
@@ -269,7 +270,7 @@ function RegisterVerify() {
     }
 
     try {
-      const result = await verifyRegistration({
+      const result = await (recovery ? recovery.submit : verifyRegistration)({
         challengeId,
 
         otp: verificationCode,
@@ -281,6 +282,7 @@ function RegisterVerify() {
         );
       }
 
+      if (recovery) { recovery.advance(result); return; }
       navigate("/auth/set-password", {
         state: {
           challengeId: result.challengeId || challengeId,
@@ -322,7 +324,7 @@ function RegisterVerify() {
   if (!challengeId) {
     return (
       <Navigate
-        to="/auth/register"
+        to={recovery ? "/auth/forgot-password" : "/auth/register"}
         replace
         state={{
           message: "Start by entering your email address.",
@@ -371,7 +373,7 @@ function RegisterVerify() {
           <div>
             <strong>This code has expired</strong>
 
-            <p>Return to registration to request a new verification code.</p>
+            <p>{recovery ? "Request a new verification code." : "Return to registration to request a new verification code."}</p>
           </div>
         </div>
       ) : null}
@@ -447,7 +449,7 @@ function RegisterVerify() {
             </>
           ) : (
             <>
-              Verify email
+              {recovery ? "Verify reset code" : "Verify email"}
               <span aria-hidden="true">→</span>
             </>
           )}
@@ -457,9 +459,7 @@ function RegisterVerify() {
       <div className="register-verify-help">
         <p>Need a new code?</p>
 
-        <Link to="/auth/register" replace>
-          Return to registration
-        </Link>
+        {recovery ? <button type="button" disabled={isSubmitting} onClick={recovery.restart}>Start again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
       </div>
     </section>
   );

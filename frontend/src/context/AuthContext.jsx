@@ -762,6 +762,7 @@ export function AuthProvider({ children }) {
 
       hasRole,
 
+      clearAuthentication,
       clearError,
     }),
     [
@@ -801,6 +802,7 @@ export function AuthProvider({ children }) {
 
       hasRole,
 
+      clearAuthentication,
       clearError,
     ],
   );

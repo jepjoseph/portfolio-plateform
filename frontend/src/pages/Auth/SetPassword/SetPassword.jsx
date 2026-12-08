@@ -64,8 +64,9 @@ function validatePasswords({ password, passwordConfirmation }) {
  * =========================================
  */
 
-function SetPassword() {
-  const location = useLocation();
+function SetPassword({ recovery = null } = {}) {
+  const routeLocation = useLocation();
+  const location = recovery ? {state: recovery.state} : routeLocation;
 
   const navigate = useNavigate();
 
@@ -102,7 +103,7 @@ function SetPassword() {
 
   const [submissionError, setSubmissionError] = useState("");
 
-  const isSubmitting = operation === AUTH_OPERATION.COMPLETING_REGISTRATION;
+  const isSubmitting = recovery ? recovery.busy : operation === AUTH_OPERATION.COMPLETING_REGISTRATION;
 
   /*
    * =========================================
@@ -184,7 +185,7 @@ function SetPassword() {
     setFieldErrors({});
 
     try {
-      const result = await finishRegistration({
+      const result = await (recovery ? recovery.submit : finishRegistration)({
         challengeId,
 
         continuationToken,
@@ -192,6 +193,7 @@ function SetPassword() {
         password,
       });
 
+      if (recovery) { recovery.advance(result); return; }
       navigate("/auth/login", {
         replace: true,
 
@@ -223,7 +225,7 @@ function SetPassword() {
   if (!challengeId || !continuationToken) {
     return (
       <Navigate
-        to="/auth/register"
+        to={recovery ? "/auth/forgot-password" : "/auth/register"}
         replace
         state={{
           message: "Start registration with your email address.",
@@ -244,7 +246,7 @@ function SetPassword() {
       <header className="set-password-header">
         <span className="set-password-eyebrow">Secure your account</span>
 
-        <h2 id="set-password-title">Create your password</h2>
+        <h2 id="set-password-title">{recovery ? "Set new password" : "Create your password"}</h2>
 
         <p>
           Create a strong password for{" "}
@@ -402,11 +404,11 @@ function SetPassword() {
           {isSubmitting ? (
             <>
               <span className="set-password-spinner" aria-hidden="true" />
-              Creating account...
+              {recovery ? "Resetting password..." : "Creating account..."}
             </>
           ) : (
             <>
-              Create account
+              {recovery ? "Reset password" : "Create account"}
               <span aria-hidden="true">→</span>
             </>
           )}
@@ -416,9 +418,7 @@ function SetPassword() {
       <div className="set-password-help">
         <p>Need to start again?</p>
 
-        <Link to="/auth/register" replace>
-          Return to registration
-        </Link>
+        {recovery ? <button type="button" disabled={isSubmitting} onClick={recovery.restart}>Start again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
       </div>
     </section>
   );
