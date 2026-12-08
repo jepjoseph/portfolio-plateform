@@ -25,3 +25,12 @@ export const saveHistoricalPdf=async(id,doc,version)=>{const result=await apiPos
 
 export const listResumeHistory=async(id,options)=>requireData(await apiGet(`${path(id)}/history`,options),"documents");
 export const updateResumeVersionMetadata=async(id,doc,expected,values,options)=>requireData(await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/metadata`,{expected,values},options),"metadata");
+export async function planResumeDeletion(id,doc,rowVersion,clear,options){
+ const result=await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/${clear?"clear-plan":"delete-plan"}`,{rowVersion},options);
+ requireData(result,"eligible");requireData(result,"blocked");return result.data;
+}
+
+export async function confirmResumeDeletion(id,doc,rowVersion,clear,expectedIds,options){
+ const result=await apiPost(`${path(id)}/${resumePath(doc).split("/").pop()}/${clear?"clear-history":"delete-version"}`,{rowVersion,expectedIds,confirm:true},options);
+ requireData(result,"eligible");requireData(result,"cleanup");return result.data;
+}

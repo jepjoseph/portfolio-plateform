@@ -284,3 +284,70 @@
 .rm-version-history .rm-history-edit {display:grid;gap:10px;border-top:1px solid var(--border-color);padding-top:12px;}
 .rm-version-history .rm-history-edit label {display:grid;gap:5px;}
 .rm-version-history .rm-history-edit input,.rm-version-history .rm-history-edit textarea {width:100%;box-sizing:border-box;}
+
+/* Stage 19IF-F3C: deletion action and plan accents. */
+.rm-version-history { --rm-history-danger:#dc2626; --rm-history-info:#2563eb; --rm-history-success:#15803d; --rm-history-warning:#b45309; --rm-history-link:#0891b2; --rm-history-protect:#9333ea; }
+.rm-version-history button[data-rm-action="delete"] { --rm-action-color:var(--rm-history-danger); }
+.rm-version-history button[data-rm-action="edit"] { --rm-action-color:var(--rm-history-warning); }
+.rm-version-history button[data-rm-action]:disabled { color:var(--text-secondary,#64748b); opacity:.65; cursor:not-allowed; }
+.rm-version-history .rm-deletion-plan p > svg.rm-card-icon { width:16px; height:16px; vertical-align:middle; margin-right:4px; color:inherit; }
+.rm-version-history .rm-deletion-plan h2 > svg.rm-card-icon { color:inherit; }
+.rm-version-history .rm-deletion-plan ul { margin:0; padding-inline-start:24px; }
+@media (prefers-color-scheme:dark) {
+ .rm-version-history { --rm-history-danger:#f87171; --rm-history-info:#60a5fa; --rm-history-success:#4ade80; --rm-history-warning:#fbbf24; --rm-history-link:#22d3ee; --rm-history-protect:#c084fc; }
+}
+
+/* STAGE19IF_I5C_POPUP_STYLE: native dialog, platform visual tokens. */
+.rm-version-history .rm-history-popup {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(85vh, 85dvh);
+  margin: auto;
+  padding: 0 20px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface-color, #111827);
+  color: var(--text-primary, #f1f5f9);
+  font-family: inherit;
+  font-size: .82rem;
+  line-height: 1.55;
+  box-shadow: 0 30px 90px rgba(0,0,0,.55);
+}
+.rm-history-popup::backdrop {
+  background: rgba(3,7,18,.76);
+  backdrop-filter: blur(12px);
+}
+.rm-version-history .rm-history-popup-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 -20px 16px;
+  padding: 16px 20px;
+  background: var(--surface-color, #111827);
+  border-bottom: 1px solid var(--border-color);
+}
+.rm-history-popup-header h2 { display:flex; align-items:center; gap:8px; margin:0; font-size:1rem; }
+.rm-history-popup-header h2 svg { width:20px; height:20px; flex:0 0 20px; color:var(--rm-history-danger); }
+.rm-version-history .rm-history-popup .rm-deletion-plan { margin:12px 0 0; padding:16px; gap:12px; border-radius:var(--radius-md, 9px); }
+.rm-history-popup .rm-deletion-plan h3 { margin:8px 0 0; font-size:.85rem; }
+.rm-history-popup .rm-deletion-plan label { display:grid; gap:8px; font-weight:700; }
+.rm-history-popup .rm-deletion-plan select { width:100%; min-height:40px; font-size:.82rem; }
+.rm-history-popup [aria-label="Version retention status"], .rm-history-popup [aria-label="PDF asset impact"] { padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-md, 9px); }
+.rm-history-popup [aria-label="Version retention status"] p, .rm-history-popup [aria-label="PDF asset impact"] p { padding:6px 0; border-bottom:1px solid var(--border-color); }
+.rm-history-popup [role="alert"] { color:var(--rm-history-danger); padding:10px; border:1px solid currentColor; border-radius:8px; }
+.rm-version-history .rm-history-popup button[data-rm-action] { min-height:38px; padding:8px 14px; border:1px solid currentColor; border-radius:var(--radius-md, 9px); font-size:.8rem; font-weight:650; }
+.rm-version-history .rm-history-popup button[data-rm-action="cancel"] { --rm-action-color:var(--text-secondary); }
+.rm-version-history .rm-history-popup button[data-rm-action="preview"] { --rm-action-color:var(--rm-history-info); }
+.rm-version-history .rm-history-popup button[data-rm-action="delete"] { --rm-action-color:var(--rm-history-danger); }
+.rm-version-history .rm-history-popup button:disabled { opacity:.5; cursor:not-allowed; }
+.rm-history-popup .rm-deletion-plan > .rm-actions { justify-content:flex-end; padding-top:12px; border-top:1px solid var(--border-color); }
+@media (max-width:600px) {
+  .rm-version-history .rm-history-popup { width:calc(100vw - 16px); max-height:92dvh; padding:0 12px 12px; }
+  .rm-version-history .rm-history-popup-header { margin:0 -12px 12px; padding:12px; }
+  .rm-history-popup .rm-deletion-plan > .rm-actions button { flex:1 1 auto; }
+}

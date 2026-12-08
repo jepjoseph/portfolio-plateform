@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ResumeServerDataProvider, useResumeServerData } from "../../context/ResumeServerDataContext.jsx";
 import { getResume, createResume, updateResume, duplicateResume, archiveResume, restoreResume, deleteResume, listResumes } from "../../services/Resume/resumeService.js";
-import { listResumeDocuments, uploadResumeDocument, fetchResumePdf, restoreResumeVersion, exitResumeHistory, saveHistoricalPdf, listResumeHistory, updateResumeVersionMetadata } from "../../services/Resume/resumeDocumentService.js";
+import { listResumeDocuments, uploadResumeDocument, fetchResumePdf, restoreResumeVersion, exitResumeHistory, saveHistoricalPdf, listResumeHistory, updateResumeVersionMetadata, planResumeDeletion,confirmResumeDeletion } from "../../services/Resume/resumeDocumentService.js";
 import { useProjectData } from "../../context/ProjectDataContext.jsx";
 import { useExperienceData } from "../../context/ExperienceDataContext.jsx";
 import { useEducationData } from "../../context/EducationDataContext.jsx";
@@ -310,6 +310,30 @@ function ResumePdfDialog({record,onClose,onChanged,onRestored,onPreserved,workin
 }
 function ResumeDocuments({record,onClose,onChanged,onRestored,onPreserved,workingDocumentId,direct=false,history=false}) {
   const [docs,setDocs]=useState([]);
+  const [previewId,setPreviewId]=useState(null);
+  const [clearOpen,setClearOpen]=useState(false);
+  const [deleteTarget,setDeleteTarget]=useState(null);
+  const deletionDialog=useRef(null);
+  const modalOpen=clearOpen||Boolean(deleteTarget);
+  useEffect(()=>{
+    const dialog=deletionDialog.current;
+    if(modalOpen&&dialog&&!dialog.open)dialog.showModal();
+    return ()=>{if(dialog?.open)dialog.close();};
+  },[modalOpen]);
+  const [cutoff,setCutoff]=useState("");
+  // Temporary release guard: remove only after lifecycle validation.
+
+  const historyColors={danger:"#dc2626",info:"#2563eb",success:"#16a34a",warning:"#b45309",link:"#0891b2",protect:"#9333ea"};
+  const historyTone=(tone)=>({color:`var(--rm-history-${tone}, ${historyColors[tone]})`});
+  const [deletionPlan,setDeletionPlan]=useState(null);
+  const deletionEnabled=deletionPlan?.deletionEnabled===true;
+  const formatHistoryBytes=value=>{
+    if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)return "Unavailable";
+    const exact=`${value.toLocaleString("en-US")} ${value===1?"byte":"bytes"}`;
+    if(value<1024)return exact;
+    const unit=value>=1024**3?[1024**3,"GiB"]:value>=1024**2?[1024**2,"MiB"]:[1024,"KiB"];
+    return `${(value/unit[0]).toFixed(2)} ${unit[1]} (${exact})`;
+  };
   const [editing,setEditing]=useState(null);
   const [label,setLabel]=useState("");
   const [notes,setNotes]=useState("");
@@ -356,25 +380,66 @@ function ResumeDocuments({record,onClose,onChanged,onRestored,onPreserved,workin
   const isWorking=d=>Boolean(workingDocumentId&&String(d.id).toLowerCase()===String(workingDocumentId).toLowerCase());
   function restore(d){if(isWorking(d)||lock.current)return;if(!window.confirm(`Select PDF version ${d.documentVersion} as the working draft? Click Save Draft to persist it. Original editable fields are unavailable.`))return;onRestored(d);}
 
-  function changeDetails(d,values){void run(async signal=>{
+  function closeDeletion(){if(lock.current)return;setClearOpen(false);setDeleteTarget(null);setDeletionPlan(null);setCutoff("");setError("");}
+  const cutoffVersion=docs.find(d=>d.id===cutoff)?.documentVersion;
+  function cutoffStatus(d){
+    const blocked=deletionPlan?.blocked.find(x=>x.id.toLowerCase()===d.id.toLowerCase());
+    const reasons=[...new Set([...(blocked?.protectionReasons||d.protectionReasons||[]),...(d.isCurrent?["Last saved PDF"]:[]),...(isWorking(d)?["Selected working draft"]:[])])];
+    const retained=d.id===cutoff?"Selected cutoff - retained":cutoffVersion!=null&&d.documentVersion>cutoffVersion?"Newer - retained":"";
+    if(reasons.length)return [retained,"Protected: "+reasons.join(" / ")].filter(Boolean).join(" | ");
+    if(retained)return retained;
+    if(cutoffVersion==null)return "Select as cutoff";
+    if(deletionPlan)return deletionPlan.eligible.some(x=>x.id.toLowerCase()===d.id.toLowerCase())?"Eligible for deletion":"Excluded - retained";
+    return "Potentially eligible - review required";
+  }
+  function inspectDeletion(d,clear){
+    if(!clear)setDeleteTarget(d);
+    setDeletionPlan(null);
+    void run(async signal=>{
+      const plan=await planResumeDeletion(record.id,d.id,version,clear,{signal});
+      if(signal.aborted)return;
+      if(!Array.isArray(plan.eligible)||!Array.isArray(plan.blocked))throw new Error("Invalid deletion plan");
+      const blocked=[...plan.blocked,...plan.eligible.filter(isWorking).map(x=>({...x,protectionReasons:["Selected working draft"]}))];
+      setDeletionPlan({deletionEnabled:plan.deletionEnabled===true,clear,selected:d.documentVersion,documentId:d.id,rowVersion:version,eligible:plan.eligible.filter(x=>!isWorking(x)),blocked,hasWorking:plan.eligible.some(isWorking),pdfAssets:Array.isArray(plan.pdfAssets)?plan.pdfAssets:null,potentialReclaimBytes:plan.potentialReclaimBytes});
+    });
+  }
+  function confirmDeletion(){
+    const p=deletionPlan;
+    if(!deletionEnabled||!p||lock.current||!active||error||p.hasWorking||!p.eligible.length||p.rowVersion!==version)return;
+    if(!window.confirm(`Permanently delete ${p.eligible.length} version(s)? This cannot be undone.`))return;
+    setDeletionPlan(null);
+    void run(async signal=>{
+      const result=await confirmResumeDeletion(record.id,p.documentId,p.rowVersion,p.clear,p.eligible.map(d=>d.id),{signal});
+      if(signal.aborted)return;
+      if(url.current)URL.revokeObjectURL(url.current);url.current="";setPreview("");setPreviewId(null);setEditing(null);
+      const pending=result.cleanup.some(x=>x.status!=="completed");
+      setClearOpen(false);setDeleteTarget(null);setCutoff("");setNotice(`${result.eligible.length} version(s) deleted.${pending?" Some PDF cleanup tasks require follow-up.":""}`);
+      const [r,d]=await Promise.all([getResume(record.id,{signal}),listResumeHistory(record.id,{signal})]);
+      if(signal.aborted)return;setVersion(r.rowVersion);setDocs(d);setPreservedRecord(r);await onChanged();
+    });
+  }
+  function changeDetails(d,values){setDeletionPlan(null);void run(async signal=>{
     await updateResumeVersionMetadata(record.id,d.id,{versionLabel:d.versionLabel??null,versionNotes:d.versionNotes??null,isPinned:Boolean(d.isPinned)},values,{signal});
     const fresh=await listResumeHistory(record.id,{signal});if(signal.aborted)return;setDocs(fresh);setEditing(null);setNotice("Version details saved.");
   });}
-  function open(d,download){void run(async signal=>{
+  function closePdf(){if(url.current)URL.revokeObjectURL(url.current);url.current="";setPreview("");setPreviewId(null);}
+  function open(d,download){if(!download&&previewId===d.id){closePdf();return;}void run(async signal=>{
     const blob=await fetchResumePdf(record.id,d.id,download,{signal});if(signal.aborted)return;
     if(!(blob instanceof Blob))throw new Error("Invalid PDF response");
     const next=URL.createObjectURL(blob);
     if(download){const a=document.createElement("a");a.href=next;a.download=d.originalFileName||"resume.pdf";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(next),60000);}
-    else{setPreservedPreview(false);if(url.current)URL.revokeObjectURL(url.current);url.current=next;setPreview(next);}
+    else{setPreservedPreview(false);if(url.current)URL.revokeObjectURL(url.current);url.current=next;setPreview(next);setPreviewId(d.id);}
   });}
   return <section className={`rm-form rm-documents${history?" rm-version-history":""}`} aria-label="Resume documents">
     <div className="rm-actions"><div className="rm-history-heading"><h2>{history&&<ResumeCardIcon kind="restore"/>}{history?"Version History":"PDF documents"}</h2><p>{record.title}{history?` · ${docs.length} PDF versions`:""}</p></div><button type="button" disabled={busy} data-rm-action="cancel" onClick={onClose}><ResumeCardIcon kind="file"/> Close</button></div>
-    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{busy&&<p role="status">Working...</p>}
+    {history&&<><div className="rm-actions"><button type="button" data-rm-action="delete" disabled={busy||!active||docs.length<2} onClick={()=>{setClearOpen(v=>!v);setDeletionPlan(null);setCutoff("");}}><ResumeCardIcon kind="trash"/> Clear History</button></div>{!deletionEnabled&&<p role="status" style={historyTone("warning")}>Review a deletion plan to check whether deletion is available for this Resume.</p>}</>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{busy&&<p role="status">Working...</p>}
     {!direct&&!history&&active&&<form onSubmit={upload}><fieldset disabled={busy||!!error}><label>Select PDF<input key={version} type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="rm-primary" disabled={!file||!version} type="submit">{docs.length?"Save new PDF version":"Upload PDF"}</button></fieldset></form>}
-    {history&&<p>Preview, download or select a saved PDF. Save Draft persists the selected draft without changing the saved PDF. Historical editable content is unavailable; cleanup is not enabled.</p>}{!direct&&!history&&<h3>Document history</h3>}{!busy&&!error&&!docs.some(d=>d.isCurrent)&&<p>This Resume has not been saved as a PDF yet.</p>}
-    {history&&record.resumeType==="generated"&&<article className="rm-card rm-preserved-draft"><h2><ResumeCardIcon kind="edit"/> Preserved Editable Draft</h2><p>Saved editable composition (revision {preservedRecord?.contentRevision??record.contentRevision??"unknown"}). {workingDocumentId?"Preserved draft available":"Active editable draft"}. Not a numbered PDF version.</p><div className="rm-actions"><button type="button" data-rm-action="preview" disabled={busy||!preservedRecord} onClick={()=>{if(url.current)URL.revokeObjectURL(url.current);url.current="";setPreview("");setPreservedPreview(true);}}><ResumeCardIcon kind="eye"/> Preview</button><button type="button" data-rm-action="history" disabled={busy||!onPreserved||!active} onClick={()=>void onPreserved()}><ResumeCardIcon kind="restore"/> Restore Draft</button></div><p>Always protected · Retained separately from PDF history.</p></article>}{!direct&&docs.map(d=><article className="rm-card" key={d.id}><h2>{history&&<ResumeCardIcon kind="file"/>}{history?`Version ${d.documentVersion}${d.versionLabel?" — "+d.versionLabel:""}`:d.originalFileName}{history&&(d.protectionReasons?.length>0||isWorking(d))&&<span className="rm-history-shield"><ResumeCardIcon kind="shield"/></span>}</h2><p>{history?d.originalFileName:`Version ${d.documentVersion}`} {d.isCurrent?"- Last saved PDF":""} {isWorking(d)?"- Selected draft":""} | {(d.fileSize/1024).toFixed(1)} KiB | {d.createdAt?new Date(d.createdAt).toLocaleString():""}</p>{history&&d.versionNotes&&<p className="rm-history-notes">{d.versionNotes}</p>}{history&&<p className={(d.protectionReasons?.length||isWorking(d))?"rm-history-protected":""}>{(d.protectionReasons?.length||isWorking(d))?`Protected: ${[...(d.protectionReasons||[]),...(isWorking(d)?["Selected working draft"]:[])].join(" · ")}`:"No protection currently applied"}</p>}<div className="rm-actions"><button disabled={busy} type="button" data-rm-action="preview" onClick={()=>open(d,false)}><ResumeCardIcon kind="eye"/> Preview</button><button disabled={busy} type="button" data-rm-action="draft" onClick={()=>open(d,true)}><ResumeCardIcon kind="download"/> Download</button>{history&&onRestored&&active&&<button type="button" disabled={busy||isWorking(d)} data-rm-action="history" onClick={()=>restore(d)}><ResumeCardIcon kind="restore"/> {isWorking(d)?"Selected draft":"Restore Version"}</button>}{history&&<><button type="button" data-rm-action="preview" disabled={busy||!active} onClick={()=>{setEditing(d.id);setLabel(d.versionLabel??"");setNotes(d.versionNotes??"");}}><ResumeCardIcon kind="edit"/> Edit details</button><button type="button" data-rm-action={d.isPinned?"unprotect":"protect"} disabled={busy||!active} onClick={()=>changeDetails(d,{isPinned:!d.isPinned})}><ResumeCardIcon kind="shield"/> {d.isPinned?"Unprotect":"Protect"}</button><button type="button" data-rm-action="delete" disabled title="Deletion is not enabled yet"><ResumeCardIcon kind="trash"/> Delete (future)</button></>}</div>{history&&editing===d.id&&<div className="rm-history-edit"><label>Version label<input value={label} maxLength={200} disabled={busy} onChange={e=>setLabel(e.target.value)}/></label><label>Version notes<textarea value={notes} maxLength={2000} rows={3} disabled={busy} onChange={e=>setNotes(e.target.value)}/></label><div className="rm-actions"><button type="button" data-rm-action="cancel" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button><button type="button" data-rm-action="save" disabled={busy||!active} onClick={()=>changeDetails(d,{versionLabel:label,versionNotes:notes})}>Save details</button></div></div>}</article>)}
-    {preservedPreview&&preservedRecord&&<section className="rm-preserved-preview" aria-label="Preserved editable draft preview"><div className="rm-actions"><h3>Editable draft preview - revision {preservedRecord.contentRevision}</h3><button type="button" data-rm-action="cancel" onClick={()=>setPreservedPreview(false)}>Close preview</button></div><p>Rendered from saved selections and current professional library records, not a saved PDF.</p><ResumeComposition key={`preserved-${preservedRecord.id}-${preservedRecord.contentRevision}`} record={{...preservedRecord,restoredDocumentId:null}} readOnly/></section>}
-    {preview&&<div>{direct&&docs.find(d=>d.isCurrent)&&<button type="button" disabled={busy} data-rm-action="draft" onClick={()=>open(docs.find(d=>d.isCurrent),true)}><ResumeCardIcon kind="download"/> Download PDF</button>}<button type="button" data-rm-action="cancel" onClick={()=>{URL.revokeObjectURL(url.current);url.current="";setPreview("");}}>Close preview</button><iframe title="Resume PDF preview" src={preview}/></div>}
+    {history&&<p>Preview, download or select a saved PDF. Save Draft persists the selected draft without changing the saved PDF. Historical editable content is unavailable. Deletion requires a server-validated plan and explicit confirmation.</p>}{!direct&&!history&&<h3>Document history</h3>}{!busy&&!error&&!docs.some(d=>d.isCurrent)&&<p>This Resume has not been saved as a PDF yet.</p>}
+    {history&&record.resumeType==="generated"&&<article className="rm-card rm-preserved-draft"><h2><ResumeCardIcon kind="edit"/> Preserved Editable Draft</h2><p>Saved editable composition (revision {preservedRecord?.contentRevision??record.contentRevision??"unknown"}). {workingDocumentId?"Preserved draft available":"Active editable draft"}. Not a numbered PDF version.</p><div className="rm-actions"><button type="button" data-rm-action="preview" disabled={busy||!preservedRecord} onClick={()=>{if(url.current)URL.revokeObjectURL(url.current);url.current="";setPreview("");setPreviewId(null);setPreservedPreview(v=>!v);}}><ResumeCardIcon kind="eye"/> {preservedPreview?"Close Preview":"Preview"}</button><button type="button" data-rm-action="history" disabled={busy||!onPreserved||!active} onClick={()=>void onPreserved()}><ResumeCardIcon kind="restore"/> Restore Draft</button></div><p>Always protected · Retained separately from PDF history.</p>{preservedPreview&&preservedRecord&&<section className="rm-preserved-preview" aria-label="Preserved editable draft preview"><div className="rm-actions"><h3>Editable draft preview - revision {preservedRecord.contentRevision}</h3><button type="button" data-rm-action="cancel" onClick={()=>setPreservedPreview(false)}>Close preview</button></div><p>Rendered from saved selections and current professional library records, not a saved PDF.</p><ResumeComposition key={`preserved-${preservedRecord.id}-${preservedRecord.contentRevision}`} record={{...preservedRecord,restoredDocumentId:null}} readOnly/></section>}</article>}{!direct&&docs.map(d=><article className="rm-card" key={d.id}><h2>{history&&<ResumeCardIcon kind="file"/>}{history?`Version ${d.documentVersion}${d.versionLabel?" — "+d.versionLabel:""}`:d.originalFileName}{history&&(d.protectionReasons?.length>0||isWorking(d))&&<span className="rm-history-shield"><ResumeCardIcon kind="shield"/></span>}</h2><p>{history?d.originalFileName:`Version ${d.documentVersion}`} {d.isCurrent?"- Last saved PDF":""} {isWorking(d)?"- Selected draft":""} | {formatHistoryBytes(d.fileSize)} | {d.createdAt?new Date(d.createdAt).toLocaleString():""}</p>{history&&d.versionNotes&&<p className="rm-history-notes">{d.versionNotes}</p>}{history&&<p className={(d.protectionReasons?.length||isWorking(d))?"rm-history-protected":""}>{(d.protectionReasons?.length||isWorking(d))?`Protected: ${[...(d.protectionReasons||[]),...(isWorking(d)?["Selected working draft"]:[])].join(" · ")}`:"No protection currently applied"}</p>}<div className="rm-actions"><button disabled={busy} type="button" data-rm-action="preview" aria-expanded={previewId===d.id&&!!preview} onClick={()=>open(d,false)}><ResumeCardIcon kind="eye"/> {previewId===d.id&&preview?"Close Preview":"Preview"}</button><button disabled={busy} type="button" data-rm-action="draft" onClick={()=>open(d,true)}><ResumeCardIcon kind="download"/> Download</button>{history&&onRestored&&active&&<button type="button" disabled={busy||isWorking(d)} data-rm-action="history" onClick={()=>restore(d)}><ResumeCardIcon kind="restore"/> {isWorking(d)?"Selected draft":"Restore Version"}</button>}{history&&<><button type="button" data-rm-action="edit" disabled={busy||!active} onClick={()=>{setEditing(d.id);setLabel(d.versionLabel??"");setNotes(d.versionNotes??"");}}><ResumeCardIcon kind="edit"/> Edit details</button><button type="button" data-rm-action={d.isPinned?"unprotect":"protect"} disabled={busy||!active} onClick={()=>changeDetails(d,{isPinned:!d.isPinned})}><ResumeCardIcon kind="shield"/> {d.isPinned?"Unprotect":"Protect"}</button><button type="button" data-rm-action="delete" disabled={busy||!active||isWorking(d)||d.isCurrent||Boolean(d.protectionReasons?.length)} onClick={()=>inspectDeletion(d,false)}><ResumeCardIcon kind="trash"/> Delete Version</button></>}</div>{history&&editing===d.id&&<div className="rm-history-edit"><label>Version label<input value={label} maxLength={200} disabled={busy} onChange={e=>setLabel(e.target.value)}/></label><label>Version notes<textarea value={notes} maxLength={2000} rows={3} disabled={busy} onChange={e=>setNotes(e.target.value)}/></label><div className="rm-actions"><button type="button" data-rm-action="cancel" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button><button type="button" data-rm-action="save" disabled={busy||!active} onClick={()=>changeDetails(d,{versionLabel:label,versionNotes:notes})}>Save details</button></div></div>}{previewId===d.id&&preview&&<div><iframe title={`Resume PDF preview - Version ${d.documentVersion}`} src={preview} style={{width:"100%",height:"70vh",border:0}}/></div>}</article>)}
+
+    {history&&modalOpen&&<dialog ref={deletionDialog} aria-label={clearOpen?"Clear Resume History":"Delete Version"} onCancel={e=>{e.preventDefault();closeDeletion();}} className="rm-history-popup"><div className="rm-actions rm-history-popup-header"><h2><ResumeCardIcon kind="trash"/> {clearOpen?"Clear History":`Delete Version ${deleteTarget?.documentVersion}`}</h2><button type="button" data-rm-action="cancel" disabled={busy} onClick={closeDeletion}>Close</button></div>{busy&&<p role="status">Loading deletion plan...</p>}{error&&<p role="alert">{error}</p>}{clearOpen&&<section className="rm-card rm-deletion-plan"><h2 style={historyTone("danger")}><ResumeCardIcon kind="trash"/> Clear Resume History</h2><label style={historyTone("info")}>Delete versions older than:<select value={cutoff} disabled={busy} onChange={e=>{setCutoff(e.target.value);setDeletionPlan(null);}}><option value="">Select a version to retain</option>{docs.map(d=><option key={d.id} value={d.id}>Version {d.documentVersion} — {cutoffStatus(d)}</option>)}</select></label><div style={{maxHeight:"12rem",overflow:"auto"}} aria-label="Version retention status">{docs.map(d=><p key={d.id} style={historyTone(d.protectionReasons?.length||isWorking(d)||d.isCurrent?"protect":cutoffVersion!=null&&d.documentVersion>=cutoffVersion?"success":"info")}>V{d.documentVersion} — {cutoffStatus(d)}</p>)}</div><p style={historyTone("success")}><ResumeCardIcon kind="shield"/> The selected version, newer versions and protected versions will remain.</p><p style={historyTone("link")}>Portfolio-linked versions remain protected.</p><p style={historyTone("warning")}>Current PDF and working draft remain protected.</p><div className="rm-actions"><button type="button" data-rm-action="preview" disabled={busy||!docs.some(d=>d.id===cutoff)} onClick={()=>inspectDeletion(docs.find(d=>d.id===cutoff),true)}><ResumeCardIcon kind="eye"/> Review deletion plan</button><button type="button" data-rm-action="cancel" disabled={busy} onClick={()=>{closeDeletion();}}>Cancel</button></div></section>}{history&&deletionPlan&&<section className="rm-card rm-deletion-plan" aria-label="Deletion plan"><h2 style={historyTone("danger")}><ResumeCardIcon kind="trash"/> {deletionPlan.clear?"Clear History":"Delete Version"} — V{deletionPlan.selected}</h2><p>{deletionPlan.eligible.length} eligible · {deletionPlan.blocked.length} protected</p><h3 style={historyTone("danger")}>Eligible versions</h3>{deletionPlan.eligible.length? <ul>{deletionPlan.eligible.map(d=><li key={d.id} style={historyTone("danger")}>Version {d.documentVersion}</li>)}</ul>:<p>No eligible versions.</p>}<h3 style={historyTone("success")}>Protected versions</h3><ul>{deletionPlan.blocked.map(d=><li key={d.id} style={historyTone("protect")}>Version {d.documentVersion}: {(d.protectionReasons||[]).join(" · ")}</li>)}</ul><p style={historyTone("success")}><ResumeCardIcon kind="shield"/> Shared PDFs must be retained while referenced.</p><p style={historyTone("danger")}><ResumeCardIcon kind="trash"/> Unreferenced PDFs may be removed after backend protection checks.</p>{deletionPlan.hasWorking?<p style={historyTone("warning")}>PDF impact unavailable until the selected working draft is resolved.</p>:deletionPlan.pdfAssets?<section aria-label="PDF asset impact"><h3 style={historyTone("info")}>PDF asset impact</h3><div aria-label="Physical PDF summary"><p>Physical PDFs affected: <strong>{deletionPlan.pdfAssets.length}</strong></p><p style={historyTone("success")}>Physical PDFs retained: <strong>{deletionPlan.pdfAssets.filter(a=>a.disposition==="retain").length}</strong></p><p style={historyTone("danger")}>Physical PDF cleanup candidates: <strong>{deletionPlan.pdfAssets.filter(a=>a.disposition==="cleanup_candidate").length}</strong></p></div>{deletionPlan.pdfAssets.map(a=><p key={a.assetId} style={historyTone(a.disposition==="cleanup_candidate"?"danger":"success")}><strong>{a.disposition==="cleanup_candidate"?"Cleanup candidate":"Retain PDF"}</strong> — Versions {a.affectedVersions.join(", ")} · {formatHistoryBytes(a.fileSize)}{a.remainingVersions.length?` · Remaining versions: ${a.remainingVersions.join(", ")}`:""}{a.protectionReasons.length?` · ${a.protectionReasons.join(" · ")}`:""}</p>)}<p>Potential storage recovery: <strong>{formatHistoryBytes(deletionPlan.potentialReclaimBytes)}</strong> (estimate only)</p></section>:<p style={historyTone("info")}>PDF impact unavailable from this backend.</p>}<p style={historyTone("warning")}>{deletionEnabled?"Deletion is available for this Resume.":"Deletion confirmation is disabled by the backend."} {deletionPlan.hasWorking?"Close this plan and resolve the selected working draft before clearing history.":""}</p><div className="rm-actions"><button type="button" data-rm-action="cancel" disabled={busy} onClick={closeDeletion}>Close plan</button><button type="button" data-rm-action="delete" disabled={!deletionEnabled||busy||!active||!!error||deletionPlan.hasWorking||!deletionPlan.eligible.length||deletionPlan.rowVersion!==version} onClick={confirmDeletion}><ResumeCardIcon kind="trash"/> Confirm deletion</button></div></section>}
+</dialog>}
+    {direct&&preview&&<div>{direct&&docs.find(d=>d.isCurrent)&&<button type="button" disabled={busy} data-rm-action="draft" onClick={()=>open(docs.find(d=>d.isCurrent),true)}><ResumeCardIcon kind="download"/> Download PDF</button>}<button type="button" data-rm-action="cancel" onClick={()=>{URL.revokeObjectURL(url.current);url.current="";setPreview("");}}>Close preview</button><iframe title="Resume PDF preview" src={preview}/></div>}
   </section>;
 }
 const choices = {
@@ -459,6 +524,12 @@ function DedicatedEditor(){
   const {resumeId}=useParams();const navigate=useNavigate();const location=useLocation();
   const [record,setRecord]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [editorEpoch,setEditorEpoch]=useState(0);
+  const [uploadedPdfDialog,setUploadedPdfDialog]=useState(null);
+  async function refreshUploadedResume(){
+    if(!record?.id)return;
+    const fresh=await getResume(record.id);
+    setRecord(fresh);
+  }
   const [draftSaved,setDraftSaved]=useState(location.state?.resumeDraftSaved===true);
   const [pdfSaved,setPdfSaved]=useState(location.state?.resumePdfSaved===true);
   const lock=useRef(false);
@@ -498,7 +569,36 @@ function DedicatedEditor(){
     }catch(e){setError(e.publicMessage||e.message||"Save failed. Verify the record before retrying.");}
     finally{lock.current=false;setBusy(false);}
   }
-  return <main className="resume-manager rm-dedicated"><Link className="rm-back-link" to="/resumes" onClick={e=>{e.preventDefault();close();}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back to Resume Manager</Link>{error&&<p role="alert">{error}</p>}{draftSaved&&!error&&<p role="status" style={{color:"var(--success-color, #16a34a)",fontWeight:600}}>{record?.restoredDocumentId?"Historical Resume draft saved successfully.":"Draft saved successfully. You can continue editing your Resume."}</p>}{pdfSaved&&!error&&<p role="status" style={{color:"var(--success-color, #16a34a)",fontWeight:600}}>{record?.restoredDocumentId?"Existing PDF reused successfully. No new version created.":"Resume and PDF saved successfully. You can continue editing your Resume."}</p>}{resumeId&&!record?(!error&&<p>Loading Resume...</p>):(record?.resumeType==="generated"||record?.restoredDocumentId)?<ResumeComposition key={`${record.id}-${editorEpoch}`} record={record} busy={busy} onSave={save} onCancel={close} onRestored={saveHistorical} onExitHistory={exitHistory}/>:<ResumeForm key={record?.id||"new"} record={record} busy={busy} onSave={save} onCancel={close}/>}</main>;
+  return <main className="resume-manager rm-dedicated"><Link className="rm-back-link" to="/resumes" onClick={e=>{e.preventDefault();close();}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back to Resume Manager</Link>{error&&<p role="alert">{error}</p>}{draftSaved&&!error&&<p role="status" style={{color:"var(--success-color, #16a34a)",fontWeight:600}}>{record?.restoredDocumentId?"Historical Resume draft saved successfully.":"Draft saved successfully. You can continue editing your Resume."}</p>}{pdfSaved&&!error&&<p role="status" style={{color:"var(--success-color, #16a34a)",fontWeight:600}}>{record?.restoredDocumentId?"Existing PDF reused successfully. No new version created.":"Resume and PDF saved successfully. You can continue editing your Resume."}</p>}{resumeId&&!record?(!error&&<p>Loading Resume...</p>):(record?.resumeType==="generated"||record?.restoredDocumentId)?<ResumeComposition key={`${record.id}-${editorEpoch}`} record={record} busy={busy} onSave={save} onCancel={close} onRestored={saveHistorical} onExitHistory={exitHistory}/>:<>{record?.resumeType==="uploaded"&&<>
+    <div className="rm-editor-toolbar">
+  <div className="rm-actions" aria-label="Uploaded Resume PDF actions">
+    <button
+      type="button"
+      data-rm-action="pdf"
+      disabled={busy||!record.currentDocumentId}
+      title={record.currentDocumentId?"View last saved PDF":"No saved PDF yet"}
+      onClick={()=>setUploadedPdfDialog("pdf")}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg>View PDF
+    </button>
+    <button
+      type="button"
+      data-rm-action="history"
+      disabled={busy}
+      onClick={()=>setUploadedPdfDialog("history")}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 4v7h7M3 11a9 9 0 1 1 3 8M12 7v5l4 2"/></svg>Version History
+    </button>
+  </div>
+</div>
+    {uploadedPdfDialog&&<ResumePdfDialog
+      key={`${record.id}-${uploadedPdfDialog}`}
+      record={record}
+      history={uploadedPdfDialog==="history"}
+      onClose={()=>setUploadedPdfDialog(null)}
+      onChanged={refreshUploadedResume}
+    />}
+  </>}
+  <ResumeForm key={record?.id||"new"} record={record} busy={busy} onSave={save} onCancel={close}/>
+  </>}</main>;
 }
 export default function ResumeManager() { return <ResumeServerDataProvider><Manager/></ResumeServerDataProvider>; }
 export function ResumeEditor(){const {resumeId}=useParams();return <DedicatedEditor key={resumeId||"new"}/>;}
