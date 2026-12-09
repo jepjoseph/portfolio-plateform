@@ -459,7 +459,7 @@ function RegisterVerify({ recovery = null } = {}) {
       <div className="register-verify-help">
         <p>Need a new code?</p>
 
-        {recovery ? <button type="button" disabled={isSubmitting} onClick={recovery.restart}>Start again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
+        {recovery ? <button className="register-submit-button" type="button" disabled={isSubmitting} onClick={recovery.restart}>Start again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
       </div>
     </section>
   );

@@ -164,6 +164,7 @@ export function AuthProvider({ children }) {
   const restorationPromiseRef = useRef(null);
 
   const refreshPromiseRef = useRef(null);
+  const authenticationEpoch = useRef(0);
 
   /*
    * =========================================
@@ -172,6 +173,7 @@ export function AuthProvider({ children }) {
    */
 
   const clearAuthentication = useCallback(() => {
+    authenticationEpoch.current += 1;
     if (!isMountedRef.current) {
       return;
     }
@@ -274,6 +276,7 @@ export function AuthProvider({ children }) {
       return restorationPromiseRef.current;
     }
 
+    const epoch = authenticationEpoch.current;
     const restorationPromise = (async () => {
       if (isMountedRef.current) {
         setOperation(AUTH_OPERATION.RESTORING);
@@ -283,9 +286,11 @@ export function AuthProvider({ children }) {
 
       try {
         const result = await getCurrentSession();
+        if (epoch !== authenticationEpoch.current) return null;
 
         return applyAuthentication(result);
       } catch (restorationError) {
+        if (epoch !== authenticationEpoch.current) return null;
         if (isUnauthenticatedError(restorationError)) {
           clearAuthentication();
 
@@ -575,6 +580,7 @@ export function AuthProvider({ children }) {
       return refreshPromiseRef.current;
     }
 
+    const epoch = authenticationEpoch.current;
     const refreshPromise = (async () => {
       if (isMountedRef.current) {
         setOperation(AUTH_OPERATION.REFRESHING);
@@ -584,11 +590,13 @@ export function AuthProvider({ children }) {
 
       try {
         const result = await refreshSession();
+        if (epoch !== authenticationEpoch.current) return null;
 
         applyAuthentication(result);
 
         return result;
       } catch (refreshError) {
+        if (epoch !== authenticationEpoch.current) return null;
         if (
           isUnauthenticatedError(refreshError) ||
           refreshError?.code === "SESSION_REFRESH_CONFLICT"

@@ -146,7 +146,7 @@ function SettingsResetDialog() {
     <button ref={trigger} type="button" className="settings-reset-link" onClick={() => setOpen(true)}>Reset Password</button>
     {open && <dialog ref={dialog} className="settings-reset-dialog" aria-labelledby="settings-reset-heading" onCancel={event => { event.preventDefault(); close(); }}>
       <header className="settings-reset-dialog-header"><h2 id="settings-reset-heading">Reset password</h2><button type="button" aria-label="Close password reset" disabled={busy} onClick={close}>×</button></header>
-      <PasswordRecovery modal onBusyChange={setBusy} />
+      <PasswordRecovery modal onBusyChange={setBusy} onReturnToSettings={close} />
       <button type="button" className="settings-reset-cancel" disabled={busy} onClick={close}>Cancel</button>
     </dialog>}
   </>;
@@ -458,7 +458,7 @@ function Settings() {
         <summary><span className="settings-summary-icon" aria-hidden="true">&#128274;</span><span><strong>Reset Password</strong><small>Manage your account password</small></span></summary>
         <div className="settings-accordion-body">
           <h2>Reset your password</h2>
-          <p>Verify your email to choose a new password. All sessions will be signed out after a successful reset.</p>
+          <p>Verify your email to choose a new password. Your current session will be securely replaced, and all other sessions will be signed out.</p>
           <SettingsResetDialog />
         </div>
       </details>

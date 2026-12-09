@@ -308,14 +308,14 @@ export async function logout(options = {}) {
 export async function passwordResetRequest({email, authenticated = false}) {
   return normalizeAuthResponse(await apiPost(authenticated ? "/auth/password-reset/request/me" : "/auth/password-reset/request", authenticated ? {} : {email: normalizeEmail(email)}));
 }
-export async function passwordResetResend({challengeId}) {
-  return normalizeAuthResponse(await apiPost("/auth/password-reset/resend", {challengeId}));
+export async function passwordResetResend({challengeId, authenticated = false}) {
+  return normalizeAuthResponse(await apiPost(authenticated ? "/auth/password-reset/resend/me" : "/auth/password-reset/resend", {challengeId}));
 }
-export async function passwordResetVerify({challengeId, otp}) {
-  return normalizeAuthResponse(await apiPost("/auth/password-reset/verify", {challengeId, otp}));
+export async function passwordResetVerify({challengeId, otp, authenticated = false}) {
+  return normalizeAuthResponse(await apiPost(authenticated ? "/auth/password-reset/verify/me" : "/auth/password-reset/verify", {challengeId, otp}));
 }
-export async function passwordResetComplete({challengeId, continuationToken, password}) {
-  return normalizeAuthResponse(await apiPost("/auth/password-reset/complete", {challengeId, continuationToken, password}));
+export async function passwordResetComplete({challengeId, continuationToken, password, authenticated = false}) {
+  return normalizeAuthResponse(await apiPost(authenticated ? "/auth/password-reset/complete/me" : "/auth/password-reset/complete", {challengeId, continuationToken, password}));
 }
 const authService = Object.freeze({
   passwordResetRequest, passwordResetResend, passwordResetVerify, passwordResetComplete,

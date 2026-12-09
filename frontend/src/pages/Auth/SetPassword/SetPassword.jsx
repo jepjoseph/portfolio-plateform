@@ -206,13 +206,13 @@ function SetPassword({ recovery = null } = {}) {
         },
       });
     } catch (error) {
-      if (error?.fieldErrors && typeof error.fieldErrors === "object") {
+      if (recovery && error?.code === "PASSWORD_REUSED") { setFieldErrors({password: ["Choose a password you have never used before."]}); setPassword(""); setPasswordConfirmation(""); return; } else if (error?.fieldErrors && typeof error.fieldErrors === "object") {
         setFieldErrors(error.fieldErrors);
       }
 
       setSubmissionError(
         error?.message ||
-          "Your account could not be created. Please try again.",
+          (recovery ? "Your password could not be reset. Please try again." : "Your account could not be created. Please try again."),
       );
     }
   }
@@ -418,7 +418,7 @@ function SetPassword({ recovery = null } = {}) {
       <div className="set-password-help">
         <p>Need to start again?</p>
 
-        {recovery ? <button type="button" disabled={isSubmitting} onClick={recovery.restart}>Start again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
+        {recovery ? <button className="set-password-submit" type="button" disabled={isSubmitting} onClick={recovery.restart}>Start Again</button> : <Link to="/auth/register" replace>Return to registration</Link>}
       </div>
     </section>
   );
