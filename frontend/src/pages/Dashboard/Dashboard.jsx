@@ -1,5 +1,5 @@
 import { initializationProgress } from "../../application/initialization/progress.mjs";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 
 import { useProfileData } from "../../context/ProfileDataContext.jsx";
 import { useExperienceData } from "../../context/ExperienceDataContext.jsx";
@@ -11,7 +11,7 @@ import { useProjectData } from "../../context/ProjectDataContext.jsx";
 import { useResumeServerData } from "../../context/ResumeServerDataContext.jsx";
 import { usePortfolioData } from "../../context/PortfolioDataContext.jsx";
 import { useInitialization } from "../../application/initialization/ApplicationInitializer.jsx";
-import { summarizePublications } from "../../application/initialization/publicationStats.mjs";
+import { summarizePublications, verifyPublications } from "../../application/initialization/publicationStats.mjs";
 
 import { portfolioBackendService as api } from "../../services/Portfolio/portfolioBackendService.js";
 
@@ -233,28 +233,24 @@ function Dashboard() {
    * =========================================
    */
 
+  const publicationCache = useRef(null);
   useEffect(() => {
     let active = true;
-    setPublicationState({records:null,error:null});
+    const cached = publicationCache.current;
+    const retry = cached?.portfolios === portfolios && cached?.retry !== publicationRetry && !portfolioLoading && !portfolioError;
+    const previous = retry ? cached.entries : [];
+    if (!retry) setPublicationState({records:null,error:null,failedIds:[],checking:true});
+    else setPublicationState(old => ({...old,checking:true}));
     if (!portfolioLoading && !portfolioError) {
-      (async () => {
-        const records = [];
-        for (const portfolio of portfolios) {
-          if (!active) return;
-          const result = await api.getPublication(portfolio.id);
-          if (!active) return;
-          if (result.publication?.isPublished === true) {
-            if (!result.primaryRoute) throw new Error("Published route unavailable.");
-            const published = await api.getPublicPortfolio(result.primaryRoute);
-            if (published.version !== result.publication.version) throw new Error("Publication changed during retrieval.");
-            records.push({...published, title:portfolio.title});
-          }
-        }
-        if (active) setPublicationState({records,error:null});
-      })().catch(error => { if (active) setPublicationState({records:null,error}); });
-    }
+      verifyPublications(portfolios, api, previous, () => active).then(entries => {
+        if (!active || !entries) return;
+        publicationCache.current = {portfolios,retry:publicationRetry,entries};
+        setPublicationState({records:entries.filter(x=>x.state === "online").map(x=>x.record),failedIds:entries.filter(x=>x.state === "failed").map(x=>x.id),error:null,checking:false});
+      }).catch(error => { if (active) setPublicationState({records:null,error,failedIds:[],checking:false}); });
+    } else publicationCache.current = null;
     return () => { active = false; };
   }, [portfolios, portfolioLoading, portfolioError, publicationRetry]);
+  const failedPublicationCount = publicationState.failedIds?.length ?? 0;
   const publicationSummary = useMemo(() => {
     try { return publicationState.records === null ? null : summarizePublications(publicationState.records); }
     catch { return null; }
@@ -474,14 +470,14 @@ function Dashboard() {
         label: "Résumés",
         value: resumeError ? "Unavailable" : savedResumes.length,
         icon: "CV",
-        description: publicationSummary ? `${sharedResumes.length} shared online` : "Sharing status unavailable",
+        description: publicationSummary ? (failedPublicationCount ? `At least ${sharedResumes.length} shared online; some publications could not be verified` : `${sharedResumes.length} shared online`) : "Sharing status unavailable",
         href: "/resumes",
-        status: publicationSummary ? `${portfolioResumes.length} Featured` : "",
+        status: publicationSummary ? `${failedPublicationCount ? "At least " : ""}${portfolioResumes.length} Featured` : "",
         tone: "resume",
       },
     ],
     [
-      publicationSummary, resumeError,
+      publicationSummary, resumeError, failedPublicationCount,
       completionPercentage,
       profileStatistics,
       activeExperiences.length,
@@ -698,12 +694,12 @@ function Dashboard() {
   const providerStates = {profile:profileLoadStatus, experience:experienceLoadStatus, education:educationLoadStatus, training:trainingLoadStatus, skill:skillLoadStatus, certification:certificationLoadStatus, project:projectLoadStatus, resume:resumeError ? "error" : resumeLoading ? "loading" : "success", portfolio:portfolioError ? "error" : portfolioLoading ? "loading" : "success"};
   const failures = Object.keys(providerStates).filter(id => providerStates[id] === "error" || ["error","blocked"].includes(states[id]));
   const retryModule = id => { const callbacks={profile:refreshProfile,experience:refreshExperiences,education:refreshEducation,training:refreshTraining,skill:refreshSkills,certification:refreshCertifications,project:refreshProjects,resume:refresh,portfolio:refreshPortfolios}; return Promise.resolve().then(()=>["error","blocked"].includes(states[id]) ? initialization.retry(id) : callbacks[id]()).catch(()=>{}); };
-  const publicationFailed = Boolean(publicationState.error || (publicationState.records !== null && !publicationSummary));
+  const publicationFailed = Boolean(failedPublicationCount || publicationState.error || (publicationState.records !== null && !publicationSummary));
   const initialPending = Object.keys(states).length < 9 || Object.values(states).some(state => state === "pending" || state === "loading");
   const unavailable = id => failures.includes(id);
   const pending = id => !unavailable(id) && (states[id] !== "ready" || ["idle","loading"].includes(providerStates[id]));
   const ids = {skills:"skill",certifications:"certification",projects:"project",resumes:"resume",portfolios:"portfolio"};
-  const safeStatistics = [...dashboardStatistics, {id:"portfolios",label:"Portfolios",value:portfolios.length,description:publicationSummary ? `${publicationState.records.length} published` : "Publication status unavailable",href:"/portfolio",icon:"P"}].map(item=>{
+  const safeStatistics = [...dashboardStatistics, {id:"portfolios",label:"Portfolios",value:portfolios.length,description:publicationSummary ? (failedPublicationCount ? `${publicationState.records.length} verified online; ${failedPublicationCount} could not be verified` : `${publicationState.records.length} published`) : "Publication status unavailable",href:"/portfolio",icon:"P"}].map(item=>{
     const id=ids[item.id] ?? item.id;
     const failed=unavailable(id);
     const loading=pending(id);
@@ -715,7 +711,7 @@ function Dashboard() {
   }
   return (
     <section className="dashboard-page">
-      {(failures.length > 0 || publicationFailed) && <section role="alert"><h2>Some records are unavailable</h2>{failures.map(id=><p key={id}>{id} <button type="button" disabled={initialPending || providerStates[id] === "loading"} onClick={()=>void retryModule(id)}>Retry {id}</button></p>)}{publicationFailed && <button type="button" onClick={()=>setPublicationRetry(n=>n+1)}>Retry publication statistics</button>}</section>}
+      {(failures.length > 0 || publicationFailed) && <section role="alert"><h2>Some records are unavailable</h2>{failures.map(id=><p key={id}>{id} <button type="button" disabled={initialPending || providerStates[id] === "loading"} onClick={()=>void retryModule(id)}>Retry {id}</button></p>)}{publicationFailed && <button type="button" disabled={publicationState.checking || portfolioLoading || !!portfolioError} onClick={()=>setPublicationRetry(n=>n+1)}>Retry publication statistics</button>}</section>}
       <WelcomeCard
         firstName={firstName}
         fullName={fullName}
@@ -741,7 +737,7 @@ function Dashboard() {
 
         <QuickActions actions={quickActions} />
 
-        {unavailable("portfolio") || publicationFailed ? <p>Publication status unavailable.</p> : <PublicPortfolioCard
+        {unavailable("portfolio") || (publicationFailed && !publishedPortfolio) ? <p>Publication status unavailable.</p> : <PublicPortfolioCard
           routeKey={publishedPortfolio?.primaryRoute}
           portfolioName={publishedPortfolio?.title}
           isLive={Boolean(isPortfolioPublished && publishedPortfolio)}
