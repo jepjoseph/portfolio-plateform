@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ResumeServerDataProvider, useResumeServerData } from "../../context/ResumeServerDataContext.jsx";
+import { useResumeServerData } from "../../context/ResumeServerDataContext.jsx";
 import { getResume, createResume, updateResume, duplicateResume, archiveResume, restoreResume, deleteResume, listResumes } from "../../services/Resume/resumeService.js";
 import { listResumeDocuments, uploadResumeDocument, fetchResumePdf, restoreResumeVersion, exitResumeHistory, saveHistoricalPdf, listResumeHistory, updateResumeVersionMetadata, planResumeDeletion,confirmResumeDeletion } from "../../services/Resume/resumeDocumentService.js";
 import { useProjectData } from "../../context/ProjectDataContext.jsx";
@@ -515,12 +515,13 @@ function Manager() {
     {message && <p className="rm-feedback" role={message.error ? "alert" : "status"}>{message.text}</p>}
     {cardPreview && <ResumeCardPreview key={cardPreview} id={cardPreview} onClose={()=>setCardPreview(null)}/>}
     {documents && <ResumePdfDialog key={documents.id} record={documents} onClose={()=>setDocuments(null)} onChanged={refresh}/>}
-    <section className="rm-stats" aria-label="Resume statistics">{stats.map(([name,count])=><div key={name}><span>{name}</span><strong>{loading || error ? "â€”" : count}</strong></div>)}</section>
+    <section className="rm-stats" aria-label="Resume statistics">{stats.map(([name,count])=><div key={name}><span>{name}</span><strong>{loading || error ? "—" : count}</strong></div>)}</section>
     <section className="rm-filters" aria-label="Resume filters"><label>Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search resumes..."/></label><label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="archived">Archived</option></select></label><label>Type<select value={type} onChange={e=>setType(e.target.value)}><option value="all">All types</option><option value="generated">Generated</option><option value="uploaded">Uploaded</option></select></label></section>
     {loading ? <p role="status">Loading server resumes...</p> : error ? <div role="alert"><p>{error.publicMessage || "Unable to load server resumes."}</p><button type="button" onClick={()=>void refresh()}>Retry</button></div> : visible.length === 0 ? <div className="rm-empty"><h2>{resumes.length ? "No matching resumes" : "No server resumes yet"}</h2><p>{resumes.length ? "Try changing your filters." : "Existing browser resumes are preserved. Use New Resume to create server metadata. Open PDF documents to upload or preview a PDF."}</p></div> : <section className="rm-cards rm-content-cards" aria-label="Server resumes">{visible.map(r=><article className="rm-card" key={r.id}><h2 className="rm-card-title"><ResumeCardIcon kind="file"/>{r.title}</h2><p className="rm-card-role"><ResumeCardIcon kind="role"/>{r.targetRole || "No target role"}</p><div className="rm-tags"><span>{label(r.recordStatus)}</span><span>{label(r.resumeType)}</span></div><dl><dt><ResumeCardIcon kind="target"/>Purpose</dt><dd>{label(r.purpose)}</dd><dt><ResumeCardIcon kind="field"/>Professional field</dt><dd>{label(r.professionalField)}</dd><dt><ResumeCardIcon kind="style"/>Visual style</dt><dd>{label(r.visualStyle)}</dd><dt><ResumeCardIcon kind="file"/>PDF</dt><dd>{r.currentDocumentId ? "Available" : "Not saved"}</dd></dl><div className="rm-actions"><button type="button" className="rm-card-preview-button" disabled={busy||!!documents||(r.resumeType!=="generated"&&!r.currentDocumentId)} onClick={()=>setCardPreview(r.id)}><svg className="rm-card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>{r.recordStatus === "active" ? <><button type="button" disabled={busy || !!documents} onClick={()=>navigate(`/resumes/manage/${r.id}/edit`)}><ResumeCardIcon kind="edit"/>Edit</button><button type="button" disabled={busy || !!documents || !r.rowVersion || r.resumeType!=="generated"} onClick={()=>void transition(r,"Duplicate")}><ResumeCardIcon kind="copy"/>Duplicate</button><button type="button" disabled={busy || !!documents || !r.rowVersion} onClick={()=>void transition(r,"Archive")}><ResumeCardIcon kind="archive"/>Archive</button></> : <button type="button" disabled={busy || !!documents || !r.rowVersion} onClick={()=>void transition(r,"Restore")}><ResumeCardIcon kind="restore"/>Restore</button>}</div><div className="rm-actions"><button type="button" disabled={busy || !!documents} onClick={()=>setDocuments(r)}><ResumeCardIcon kind="file"/>PDF documents</button><button type="button" className="rm-delete" disabled={busy || !!documents || !r.rowVersion} onClick={()=>void removeResume(r)}><ResumeCardIcon kind="trash"/>Delete</button></div></article>)}</section>}
   </main>;
 }
 function DedicatedEditor(){
+  const {refresh} = useResumeServerData();
   const {resumeId}=useParams();const navigate=useNavigate();const location=useLocation();
   const [record,setRecord]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [editorEpoch,setEditorEpoch]=useState(0);
@@ -529,6 +530,7 @@ function DedicatedEditor(){
     if(!record?.id)return;
     const fresh=await getResume(record.id);
     setRecord(fresh);
+    void refresh().catch(() => {});
   }
   const [draftSaved,setDraftSaved]=useState(location.state?.resumeDraftSaved===true);
   const [pdfSaved,setPdfSaved]=useState(location.state?.resumePdfSaved===true);
@@ -538,12 +540,12 @@ function DedicatedEditor(){
   async function saveHistorical(doc,generate=false){
     if(lock.current)throw new Error("Another save is in progress.");
     lock.current=true;setBusy(true);setError("");setDraftSaved(false);setPdfSaved(false);
-    try{const result=generate?await saveHistoricalPdf(record.id,doc.id,record.rowVersion):await restoreResumeVersion(record.id,doc.id,record.rowVersion);const saved=await getResume(record.id);const same=x=>String(x).toLowerCase()===String(doc.id).toLowerCase();if(generate&&(!result.reused||!same(result.document.id)))throw new Error("Existing PDF reuse could not be verified.");if(!same(saved.restoredDocumentId)||String(saved.currentDocumentId).toLowerCase()!==String(generate?result.document.id:record.currentDocumentId).toLowerCase())throw new Error("Restoration could not be verified. Reopen the Resume.");setRecord(saved);setDraftSaved(!generate);setPdfSaved(generate);}catch(e){setError(e.publicMessage||e.message);throw e;}finally{lock.current=false;setBusy(false);}
+    try{const result=generate?await saveHistoricalPdf(record.id,doc.id,record.rowVersion):await restoreResumeVersion(record.id,doc.id,record.rowVersion);const saved=await getResume(record.id);const same=x=>String(x).toLowerCase()===String(doc.id).toLowerCase();if(generate&&(!result.reused||!same(result.document.id)))throw new Error("Existing PDF reuse could not be verified.");if(!same(saved.restoredDocumentId)||String(saved.currentDocumentId).toLowerCase()!==String(generate?result.document.id:record.currentDocumentId).toLowerCase())throw new Error("Restoration could not be verified. Reopen the Resume.");setRecord(saved); void refresh().catch(() => {});setDraftSaved(!generate);setPdfSaved(generate);}catch(e){setError(e.publicMessage||e.message);throw e;}finally{lock.current=false;setBusy(false);}
   }
   async function exitHistory(){
     if(lock.current||!window.confirm("Restore the saved editable composition? Unsaved editor changes will be discarded. The last saved PDF remains unchanged."))return false;
     lock.current=true;setBusy(true);setError("");setDraftSaved(false);
-    try{if(record.restoredDocumentId)await exitResumeHistory(record.id,record.rowVersion);const saved=await getResume(record.id);if(saved.restoredDocumentId||String(saved.currentDocumentId).toLowerCase()!==String(record.currentDocumentId).toLowerCase())throw new Error("Editable draft restoration could not be verified. Reopen the Resume.");setRecord(saved);setEditorEpoch(v=>v+1);setPdfSaved(false);return true;}catch(e){setError(e.publicMessage||e.message);return false;}finally{lock.current=false;setBusy(false);}
+    try{if(record.restoredDocumentId)await exitResumeHistory(record.id,record.rowVersion);const saved=await getResume(record.id);if(saved.restoredDocumentId||String(saved.currentDocumentId).toLowerCase()!==String(record.currentDocumentId).toLowerCase())throw new Error("Editable draft restoration could not be verified. Reopen the Resume.");setRecord(saved); void refresh().catch(() => {});setEditorEpoch(v=>v+1);setPdfSaved(false);return true;}catch(e){setError(e.publicMessage||e.message);return false;}finally{lock.current=false;setBusy(false);}
   }
   async function save(updates,file){
     if(lock.current)return;
@@ -552,12 +554,12 @@ function DedicatedEditor(){
       let saved;
       if(!record)saved=await createResume(updates);
       else{const {resumeType:ignored,...fields}=updates;void ignored;saved=await updateResume(record.id,record.rowVersion,fields);}
-      setRecord(saved);
+      setRecord(saved); void refresh().catch(() => {});
       if(file){
         try{
           const result=await uploadResumeDocument(saved.id,saved.rowVersion,file);
           saved={...saved,rowVersion:result.rowVersion,currentDocumentId:result.document.id};
-          setRecord(saved);
+          setRecord(saved); void refresh().catch(() => {});
         }catch(e){
           setError("Draft saved, but PDF upload was not confirmed: "+[e.publicMessage||e.message||"Unknown error",e.code].filter(Boolean).join(" - "));
           return;
@@ -600,5 +602,5 @@ function DedicatedEditor(){
   <ResumeForm key={record?.id||"new"} record={record} busy={busy} onSave={save} onCancel={close}/>
   </>}</main>;
 }
-export default function ResumeManager() { return <ResumeServerDataProvider><Manager/></ResumeServerDataProvider>; }
+export default function ResumeManager() { return <Manager/>; }
 export function ResumeEditor(){const {resumeId}=useParams();return <DedicatedEditor key={resumeId||"new"}/>;}

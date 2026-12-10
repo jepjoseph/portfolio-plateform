@@ -4,6 +4,12 @@
     "version": "0.0.0",
     "type": "module",
     "scripts": {
+    "test:initialization": "node --test src/application/initialization/core.test.mjs src/application/initialization/integration.test.mjs src/application/initialization/publicationStats.test.mjs src/services/requestRecovery.test.mjs src/services/readSession.test.mjs src/application/initialization/progress.test.mjs src/services/moduleSync.test.mjs src/services/sessionGuard.test.mjs src/services/refreshGuard.test.mjs src/application/initialization/retry.test.mjs",
+    "check:encoding": "node scripts/check-encoding.mjs source",
+    "check:encoding:dist": "node scripts/check-encoding.mjs dist",
+    "test:encoding": "node --test scripts/check-encoding.test.mjs",
+    "prebuild": "npm run check:encoding",
+    "postbuild": "npm run check:encoding:dist",
         "dev": "vite",
         "build": "vite build",
         "lint": "oxlint",

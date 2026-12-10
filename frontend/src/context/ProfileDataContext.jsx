@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -59,11 +60,11 @@ function profileFromResult(result) {
   return null;
 }
 
-export function ProfileDataProvider({ children }) {
+export function ProfileDataProvider({ children, scope }) {
   const { isAuthenticated, isInitializing } = useAuth();
   const [profile, setProfileState] = useState(null);
   const profileRef = useRef(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(scope));
   const [loadStatus, setLoadStatus] = useState("idle");
   const [saveStatus, setSaveStatus] = useState("idle");
   const [operation, setOperation] = useState(IDLE_OPERATION);
@@ -77,62 +78,32 @@ export function ProfileDataProvider({ children }) {
   const resetSaveStatus = useCallback(() => setSaveStatus("idle"), []);
   const resetOperation = useCallback(() => setOperation(IDLE_OPERATION), []);
 
+  const refreshGuard = useRefreshGuard("profile");
   const refreshProfile = useCallback(async ({ showLoading = true } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
     try {
       if (showLoading) setIsLoading(true);
       setLoadStatus("loading");
       setError(null);
       const loadedProfile = await getProfileService();
-      setProfileState(loadedProfile);
+      if (request.current()) {
+        setProfileState(loadedProfile);
       profileRef.current = loadedProfile;
       setLoadStatus("success");
-      return loadedProfile;
+      }
+        return loadedProfile;
     } catch (loadError) {
+        if (request.current()) {
       setLoadStatus("error");
       setError(normalizeError(loadError));
-      throw loadError;
+      }
+        throw loadError;
     } finally {
-      if (showLoading) setIsLoading(false);
+      if (request.latest()) setIsLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (isInitializing) return;
-
-    if (!isAuthenticated) {
-      setProfileState(null);
-      profileRef.current = null;
-      setLoadStatus("idle");
-      setIsLoading(false);
-      setError(null);
-      return;
-    }
-
-    let active = true;
-    setIsLoading(true);
-    setLoadStatus("loading");
-    setError(null);
-
-    getProfileService()
-      .then((loadedProfile) => {
-        if (!active) return;
-        setProfileState(loadedProfile);
-        profileRef.current = loadedProfile;
-        setLoadStatus("success");
-      })
-      .catch((loadError) => {
-        if (!active) return;
-        setLoadStatus("error");
-        setError(normalizeError(loadError));
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, isInitializing]);
 
   const performMutation = useCallback(async ({ type, collectionName = "", itemId = "", action }) => {
     try {

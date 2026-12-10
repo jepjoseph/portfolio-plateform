@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -101,7 +102,7 @@ function sortEducationLibrary(educationRecords) {
  * =========================================
  */
 
-export function EducationDataProvider({ children }) {
+export function EducationDataProvider({ children, scope }) {
   const [educationRecords, setEducationRecords] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -138,8 +139,11 @@ export function EducationDataProvider({ children }) {
    * =========================================
    */
 
+  const refreshGuard = useRefreshGuard("education");
   const refreshEducation = useCallback(
     async ({ includeArchived = true, showLoading = true } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
       try {
         if (showLoading) {
           setIsLoading(true);
@@ -154,23 +158,25 @@ export function EducationDataProvider({ children }) {
 
         const nextRecords = sortEducationLibrary(loadedRecords);
 
+        if (request.current()) {
         setEducationRecords(nextRecords);
 
         setLoadStatus("success");
 
+        }
         return nextRecords;
       } catch (loadError) {
+        if (request.current()) {
         console.error("Unable to load education records:", loadError);
 
         setLoadStatus("error");
 
         setError(normalizeEducationContextError(loadError));
 
+        }
         throw loadError;
       } finally {
-        if (showLoading) {
-          setIsLoading(false);
-        }
+        if (request.latest()) setIsLoading(false);
       }
     },
     [],
@@ -182,52 +188,9 @@ export function EducationDataProvider({ children }) {
    * =========================================
    */
 
-  useEffect(() => {
-    let isActive = true;
-
-    const loadInitialEducation = async () => {
-      try {
-        setIsLoading(true);
-        setLoadStatus("loading");
-        setError(null);
-
-        const loadedRecords = await getEducationRecordsService({
-          includeArchived: true,
-        });
-
-        if (!isActive) {
-          return;
-        }
-
-        setEducationRecords(sortEducationLibrary(loadedRecords));
-
-        setLoadStatus("success");
-      } catch (loadError) {
-        if (!isActive) {
-          return;
-        }
-
-        console.error("Unable to load education records:", loadError);
-
-        setEducationRecords([]);
-        setLoadStatus("error");
-
-        setError(normalizeEducationContextError(loadError));
-      } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadInitialEducation();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   useEffect(() => {
+    if (!scope) return;
     const onDocumentsChanged = (event) => {
       if (!event?.detail?.educationId) return;
       refreshEducation({ includeArchived: true, showLoading: false }).catch(() => {});
@@ -243,6 +206,7 @@ export function EducationDataProvider({ children }) {
    */
 
   useEffect(() => {
+    if (!scope) return;
     const handleStorageChange = (event) => {
       if (
         event.storageArea !== window.localStorage ||

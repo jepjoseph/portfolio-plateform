@@ -1,3 +1,4 @@
+import { readSession } from "../services/readSession.mjs";
 import {
   createContext,
   useCallback,
@@ -178,6 +179,7 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    readSession.setScope(null);
     setUser(null);
 
     setRoles([]);
@@ -206,6 +208,7 @@ export function AuthProvider({ children }) {
       return authentication;
     }
 
+    readSession.setScope(JSON.stringify([authentication.user.id, authentication.session.id]));
     setUser(authentication.user);
 
     setRoles(authentication.roles);
@@ -298,7 +301,8 @@ export function AuthProvider({ children }) {
         }
 
         if (isMountedRef.current) {
-          setUser(null);
+          readSession.setScope(null);
+    setUser(null);
 
           setRoles([]);
 

@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -139,7 +140,7 @@ function sortTrainingLibrary(trainingRecords = []) {
  * =========================================
  */
 
-export function TrainingDataProvider({ children }) {
+export function TrainingDataProvider({ children, scope }) {
   const [trainingRecords, setTrainingRecords] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -184,8 +185,11 @@ export function TrainingDataProvider({ children }) {
    * =========================================
    */
 
+  const refreshGuard = useRefreshGuard("training");
   const refreshTraining = useCallback(
     async ({ includeArchived = true, showLoading = true } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
       try {
         if (showLoading) {
           setIsLoading(true);
@@ -202,21 +206,23 @@ export function TrainingDataProvider({ children }) {
           Array.isArray(loadedRecords) ? loadedRecords : [],
         );
 
+        if (request.current()) {
         setTrainingRecords(nextRecords);
         setLoadStatus("success");
 
+        }
         return nextRecords;
       } catch (loadError) {
+        if (request.current()) {
         console.error("Unable to load training records:", loadError);
 
         setLoadStatus("error");
         setError(normalizeTrainingContextError(loadError));
 
+        }
         throw loadError;
       } finally {
-        if (showLoading) {
-          setIsLoading(false);
-        }
+        if (request.latest()) setIsLoading(false);
       }
     },
     [],
@@ -228,53 +234,6 @@ export function TrainingDataProvider({ children }) {
    * =========================================
    */
 
-  useEffect(() => {
-    let isActive = true;
-
-    const loadInitialTraining = async () => {
-      try {
-        setIsLoading(true);
-        setLoadStatus("loading");
-        setError(null);
-
-        const loadedRecords = await getTrainingRecordsService({
-          includeArchived: true,
-        });
-
-        if (!isActive) {
-          return;
-        }
-
-        setTrainingRecords(
-          sortTrainingLibrary(
-            Array.isArray(loadedRecords) ? loadedRecords : [],
-          ),
-        );
-
-        setLoadStatus("success");
-      } catch (loadError) {
-        if (!isActive) {
-          return;
-        }
-
-        console.error("Unable to load training records:", loadError);
-
-        setTrainingRecords([]);
-        setLoadStatus("error");
-        setError(normalizeTrainingContextError(loadError));
-      } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadInitialTraining();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   /*
    * =========================================
@@ -283,6 +242,7 @@ export function TrainingDataProvider({ children }) {
    */
 
   useEffect(() => {
+    if (!scope) return;
     const handleStorageChange = (event) => {
       if (
         event.storageArea !== window.localStorage ||

@@ -118,13 +118,14 @@ function normalizeResume(resume) {
   };
 }
 
-function loadSavedResumes() {
+function loadSavedResumes(storageKey) {
+  if (!storageKey) return [];
   if (typeof window === "undefined") {
     return [];
   }
 
   try {
-    const storedValue = window.localStorage.getItem(RESUME_STORAGE_KEY);
+    const storedValue = window.localStorage.getItem(storageKey);
 
     if (!storedValue) {
       return [];
@@ -144,8 +145,9 @@ function loadSavedResumes() {
   }
 }
 
-export function ResumeDataProvider({ children }) {
-  const [savedResumes, setSavedResumes] = useState(loadSavedResumes);
+export function ResumeDataProvider({ children, ownerId }) {
+  const storageKey = ownerId ? RESUME_STORAGE_KEY + ":account:" + encodeURIComponent(ownerId) : null;
+  const [savedResumes, setSavedResumes] = useState(() => loadSavedResumes(storageKey));
 
   const [persistenceError, setPersistenceError] = useState("");
 
@@ -156,9 +158,10 @@ export function ResumeDataProvider({ children }) {
    */
 
   useEffect(() => {
+    if (!storageKey) return;
     try {
       window.localStorage.setItem(
-        RESUME_STORAGE_KEY,
+        storageKey,
         JSON.stringify(savedResumes),
       );
 
@@ -170,7 +173,7 @@ export function ResumeDataProvider({ children }) {
         "Your resume changes could not be saved in this browser.",
       );
     }
-  }, [savedResumes]);
+  }, [savedResumes, storageKey]);
 
   /*
    * =========================================

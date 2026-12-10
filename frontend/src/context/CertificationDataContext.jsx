@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -72,7 +73,7 @@ function normalizeContextError(error) {
  * =========================================
  */
 
-export function CertificationDataProvider({ children }) {
+export function CertificationDataProvider({ children, scope }) {
   const [certifications, setCertifications] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -93,8 +94,11 @@ export function CertificationDataProvider({ children }) {
    * =========================================
    */
 
+  const refreshGuard = useRefreshGuard("certification");
   const refreshCertifications = useCallback(
     async ({ includeArchived = true, runLegacyMigration = false } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
       setIsLoading(true);
       setLoadStatus("loading");
 
@@ -117,24 +121,28 @@ export function CertificationDataProvider({ children }) {
           ? records
           : records.filter((certification) => certification.status !== "archived");
 
+        if (request.current()) {
         setCertifications(visibleRecords);
         setLoadStatus("success");
         setError(null);
 
+        }
         return {
           certifications: visibleRecords,
           migration: migrationReport,
         };
       } catch (caughtError) {
+        if (request.current()) {
         const normalizedError = normalizeContextError(caughtError);
 
         setCertifications([]);
         setLoadStatus("error");
         setError(normalizedError);
 
+        }
         throw caughtError;
       } finally {
-        setIsLoading(false);
+        if (request.latest()) setIsLoading(false);
       }
     },
     [],
@@ -167,24 +175,6 @@ export function CertificationDataProvider({ children }) {
    * =========================================
    */
 
-  useEffect(() => {
-    refreshCertifications({
-      includeArchived: true,
-
-      /*
-       * The migration service uses its version marker,
-       * so this is safe to request during every initial
-       * Certification context load.
-       */
-
-      runLegacyMigration: !CERTIFICATIONS_BACKEND_READ_MODE,
-    }).catch(() => {
-      /*
-       * The loading or migration error is already
-       * saved in the context.
-       */
-    });
-  }, [refreshCertifications]);
 
   /*
    * =========================================
@@ -193,6 +183,7 @@ export function CertificationDataProvider({ children }) {
    */
 
   useEffect(() => {
+    if (!scope) return;
     if (typeof window === "undefined") {
       return undefined;
     }

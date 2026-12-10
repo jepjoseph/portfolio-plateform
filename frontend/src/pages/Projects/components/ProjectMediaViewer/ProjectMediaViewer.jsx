@@ -306,7 +306,7 @@ function ProjectMediaViewer({
               onClick={onClose}
               aria-label="Close project media viewer"
             >
-              Ã—
+              ×
             </button>
           </header>
 
@@ -391,7 +391,7 @@ function ProjectMediaViewer({
             onClick={onClose}
             aria-label="Close project media viewer"
           >
-            Ã—
+            ×
           </button>
         </header>
 
@@ -400,7 +400,7 @@ function ProjectMediaViewer({
             <div className="project-media-viewer-state" role="status">
               <span className="project-media-viewer-loader" />
 
-              <p>Loading Project mediaâ€¦</p>
+              <p>Loading Project media…</p>
             </div>
           )}
 
@@ -446,7 +446,7 @@ function ProjectMediaViewer({
                 onClick={showPreviousMedia}
                 aria-label="View previous Project media"
               >
-                â€¹
+                ‹
               </button>
 
               <button
@@ -455,7 +455,7 @@ function ProjectMediaViewer({
                 onClick={showNextMedia}
                 aria-label="View next Project media"
               >
-                â€º
+                ›
               </button>
             </>
           )}
@@ -505,10 +505,10 @@ function ProjectMediaViewer({
 
             <small>
               {selectedIndex + 1} of {media.length}
-              {isVideo ? " Â· Video" : " Â· Image"}
+              {isVideo ? " · Video" : " · Image"}
               {selectedMedia.visibility === "private"
-                ? " Â· Private"
-                : " Â· Public"}
+                ? " · Private"
+                : " · Public"}
             </small>
           </div>
 

@@ -1,3 +1,4 @@
+import {moduleSync} from "../services/moduleSync.mjs";
 import {
   createContext,
   useCallback,
@@ -113,7 +114,7 @@ function sortSkillLibrary(skills) {
   );
 }
 
-export function SkillDataProvider({ children }) {
+export function SkillDataProvider({ children, scope }) {
   const { user, session, isAuthenticated, isInitializing } = useAuth();
 
   const userId = isAuthenticated ? user?.id || null : null;
@@ -175,8 +176,10 @@ export function SkillDataProvider({ children }) {
 
   const refreshSkills = useCallback(
     async ({ includeArchived = true, showLoading = true } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
       const request = captureRequest();
       const refreshGeneration = ++refreshGenerationRef.current;
+      const revision = moduleSync.revision("skill");
 
       const isCurrentRefresh = () =>
         isRequestCurrent(request) &&
@@ -200,14 +203,14 @@ export function SkillDataProvider({ children }) {
           Array.isArray(loadedSkills) ? loadedSkills : [],
         );
 
-        if (isCurrentRefresh()) {
+        if (isCurrentRefresh() && revision === moduleSync.revision("skill")) {
           setSkills(nextSkills);
           setLoadStatus("success");
         }
 
         return nextSkills;
       } catch (loadError) {
-        if (isCurrentRefresh()) {
+        if (isCurrentRefresh() && revision === moduleSync.revision("skill")) {
           console.error("Unable to load skills:", loadError);
           setLoadStatus("error");
           setError(normalizeSkillContextError(loadError));
@@ -215,7 +218,7 @@ export function SkillDataProvider({ children }) {
 
         throw loadError;
       } finally {
-        if (showLoading && isCurrentRefresh()) {
+        if (isCurrentRefresh()) {
           setIsLoading(false);
         }
       }
@@ -223,50 +226,7 @@ export function SkillDataProvider({ children }) {
     [captureRequest, isRequestCurrent],
   );
 
-  useEffect(() => {
-    const generation = ++requestGenerationRef.current;
-    const refreshGeneration = ++refreshGenerationRef.current;
-
-    if (!sessionKey) {
-      setSkills([]);
-      setIsLoading(false);
-      setLoadStatus(isInitializing ? "idle" : "idle");
-      setSaveStatus("idle");
-      setError(null);
-      setOperation(INITIAL_OPERATION);
-      return;
-    }
-
-    setSkills([]);
-    setIsLoading(true);
-    setLoadStatus("loading");
-    setError(null);
-
-    getSkillsService({ includeArchived: true })
-      .then((loadedSkills) => {
-        if ((generation !== requestGenerationRef.current || refreshGeneration !== refreshGenerationRef.current)) return;
-
-        setSkills(sortSkillLibrary(loadedSkills));
-        setLoadStatus("success");
-      })
-      .catch((loadError) => {
-        if ((generation !== requestGenerationRef.current || refreshGeneration !== refreshGenerationRef.current)) return;
-
-        console.error("Unable to load skills:", loadError);
-        setSkills([]);
-        setLoadStatus("error");
-        setError(normalizeSkillContextError(loadError));
-      })
-      .finally(() => {
-        if ((generation === requestGenerationRef.current && refreshGeneration === refreshGenerationRef.current)) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      requestGenerationRef.current += 1;
-    };
-  }, [sessionKey, isInitializing]);
+  useEffect(() => () => { requestGenerationRef.current += 1; }, []);
   const getSkillById = useCallback(
     async (skillId) => {
       const request = captureRequest();

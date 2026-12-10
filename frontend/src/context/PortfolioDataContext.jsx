@@ -1,3 +1,4 @@
+import {moduleSync} from "../services/moduleSync.mjs";
 import {
   createContext,
   useCallback,
@@ -13,12 +14,12 @@ import {
 
 const PortfolioDataContext = createContext(null);
 
-export function PortfolioDataProvider({ children }) {
+export function PortfolioDataProvider({ children, scope }) {
   const [portfolios, setPortfolios] = useState([]);
   const [selectedPortfolio, setSelectedPortfolio] =
     useState(null);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(scope));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -27,7 +28,9 @@ export function PortfolioDataProvider({ children }) {
   const loadSequence = useRef(0);
 
   const refreshPortfolios = useCallback(async () => {
+    if (!scope) throw new Error("Authentication required.");
     const sequence = ++loadSequence.current;
+    const revision = moduleSync.revision("portfolio");
 
     setIsLoading(true);
     setError(null);
@@ -41,7 +44,7 @@ export function PortfolioDataProvider({ children }) {
 
       if (
         mounted.current &&
-        sequence === loadSequence.current
+        sequence === loadSequence.current && revision === moduleSync.revision("portfolio")
       ) {
         setPortfolios(result.portfolios);
       }
@@ -50,7 +53,7 @@ export function PortfolioDataProvider({ children }) {
     } catch (failure) {
       if (
         mounted.current &&
-        sequence === loadSequence.current
+        sequence === loadSequence.current && revision === moduleSync.revision("portfolio")
       ) {
         setError(failure);
       }
@@ -64,12 +67,11 @@ export function PortfolioDataProvider({ children }) {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     mounted.current = true;
 
-    refreshPortfolios().catch(() => {});
 
     return () => {
       mounted.current = false;

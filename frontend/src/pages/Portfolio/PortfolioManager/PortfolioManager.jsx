@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
-  PortfolioDataProvider,
   usePortfolioData,
 } from "../../../context/PortfolioDataContext.jsx";
 
@@ -90,6 +89,7 @@ function PortfolioStatus({ portfolioId, revision }) {
 
 function PortfolioManagerContent() {
   const { portfolios, isLoading, isSaving, error, refreshPortfolios, deletePortfolio } = usePortfolioData();
+  useEffect(() => { if (!isLoading) void refreshPortfolios().catch(() => {}); }, []);
   const [selected, setSelected] = useState(null);
   const [activity, setActivity] = useState({ dirty: false, busy: false });
   const busy = isLoading || isSaving || activity.busy;
@@ -107,4 +107,4 @@ function PortfolioManagerContent() {
     {!PUBLIC_ENABLED && <p>Public access is currently disabled.</p>}
   </main>;
 }
-export default function PortfolioManager() { return <PortfolioDataProvider><PortfolioManagerContent /></PortfolioDataProvider>; }
+export default function PortfolioManager() { return <PortfolioManagerContent />; }

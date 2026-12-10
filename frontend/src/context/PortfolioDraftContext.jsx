@@ -80,9 +80,10 @@ const INITIAL_PORTFOLIO_DRAFT = {
   isPublished: false,
 };
 
-function loadStoredDraft() {
+function loadStoredDraft(storageKey) {
+  if (!storageKey) return INITIAL_PORTFOLIO_DRAFT;
   try {
-    const storedDraft = sessionStorage.getItem(EDITOR_STORAGE_KEY);
+    const storedDraft = sessionStorage.getItem(storageKey);
 
     if (!storedDraft) {
       return INITIAL_PORTFOLIO_DRAFT;
@@ -139,21 +140,23 @@ function resolveStateValue(valueOrUpdater, currentValue) {
     : valueOrUpdater;
 }
 
-export function PortfolioDraftProvider({ children }) {
-  const [portfolioDraft, setPortfolioDraft] = useState(loadStoredDraft);
+export function PortfolioDraftProvider({ children, ownerId }) {
+  const storageKey = ownerId ? EDITOR_STORAGE_KEY + ":account:" + encodeURIComponent(ownerId) : null;
+  const [portfolioDraft, setPortfolioDraft] = useState(() => loadStoredDraft(storageKey));
 
   const [saveStatus, setSaveStatus] = useState("idle");
 
   useEffect(() => {
+    if (!storageKey) return;
     try {
       sessionStorage.setItem(
-        EDITOR_STORAGE_KEY,
+        storageKey,
         JSON.stringify(portfolioDraft),
       );
     } catch (error) {
       console.error("Unable to store the portfolio editor draft:", error);
     }
-  }, [portfolioDraft]);
+  }, [portfolioDraft, storageKey]);
 
   const updateDraftField = (fieldName, valueOrUpdater) => {
     setPortfolioDraft((currentDraft) => ({
@@ -178,8 +181,8 @@ export function PortfolioDraftProvider({ children }) {
     setPortfolioDraft(INITIAL_PORTFOLIO_DRAFT);
     setSaveStatus("idle");
 
-    sessionStorage.removeItem(EDITOR_STORAGE_KEY);
-    sessionStorage.removeItem("portfolio-preview");
+    if (storageKey) sessionStorage.removeItem(storageKey);
+    // Legacy preview is preserved; preview ownership is handled separately.
   };
 
   const contextValue = useMemo(

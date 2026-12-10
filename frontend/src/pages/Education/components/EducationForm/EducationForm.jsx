@@ -465,7 +465,7 @@ function EducationForm({
         itemLabel="Honor"
         emptyTitle="No honors added"
         emptyMessage="Academic honors and distinctions will appear here."
-        namePlaceholder="Deanâ€™s List"
+        namePlaceholder="Dean’s List"
         descriptionPlaceholder="Describe the recognition."
         maximumItems={EDUCATION_FIELD_LIMITS.maximumHonors}
         maximumNameLength={EDUCATION_FIELD_LIMITS.honorName}

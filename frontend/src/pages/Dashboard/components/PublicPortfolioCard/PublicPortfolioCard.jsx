@@ -55,6 +55,7 @@ function getPlatformOrigin(platformUrl) {
  */
 
 function PublicPortfolioCard({
+  routeKey = "",
   username = "",
   portfolioSlug = "",
   portfolioName = "Professional Portfolio",
@@ -73,9 +74,9 @@ function PublicPortfolioCard({
 
   const normalizedSlug = getText(portfolioSlug);
 
-  const hasPortfolioIdentity = Boolean(normalizedUsername && normalizedSlug);
+  const hasPortfolioIdentity = Boolean(routeKey || (normalizedUsername && normalizedSlug));
 
-  const portfolioPath = hasPortfolioIdentity
+  const portfolioPath = routeKey ? `/${routeKey.split("/").map(encodeURIComponent).join("/")}` : hasPortfolioIdentity
     ? `/portfolio/${encodeURIComponent(
         normalizedUsername,
       )}/${encodeURIComponent(normalizedSlug)}`

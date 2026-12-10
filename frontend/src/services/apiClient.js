@@ -1,3 +1,5 @@
+import { readSession } from "./readSession.mjs";
+import { recoverRead } from "./requestRecovery.mjs";
 /*
  * =========================================
  * API Configuration
@@ -284,7 +286,7 @@ async function parseResponseBody(response) {
  * =========================================
  */
 
-function createResponseError({ response, data, method, url }) {
+function createResponseError({ response, data, method, url, epoch }) {
   const error = new ApiError({
     message: data?.message || `The server returned HTTP ${response.status}.`,
 
@@ -303,7 +305,8 @@ function createResponseError({ response, data, method, url }) {
     url,
   });
 
-  notifyInvalidAuthenticationSession(error);
+  error.retryAfter = response.headers.get("Retry-After");
+  if (epoch === readSession.epoch()) notifyInvalidAuthenticationSession(error);
 
   return error;
 }
@@ -360,7 +363,7 @@ function createRequestAbortController({ signal, timeoutMs }) {
  * =========================================
  */
 
-export async function apiRequest(
+async function requestOnce(
   endpoint,
   {
     method = "GET",
@@ -373,6 +376,7 @@ export async function apiRequest(
     responseType = "json",
   } = {},
 ) {
+  const epoch = readSession.epoch();
   const normalizedMethod = String(method).trim().toUpperCase() || "GET";
 
   const normalizedEndpoint = normalizeEndpoint(endpoint);
@@ -422,15 +426,18 @@ export async function apiRequest(
       cache,
     });
 
+    abortState.signal.throwIfAborted();
     if (response.ok && responseType === "pdf") {
       const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
       if (type !== "application/pdf") throw new ApiError({message: "Expected a PDF response.", code: "RESUME_PDF_INVALID", status: response.status});
       const blob = await response.blob();
+      abortState.signal.throwIfAborted();
       if (!blob.size || blob.size > 15 * 1024 * 1024) throw new ApiError({message: "Invalid PDF size.", code: "RESUME_PDF_INVALID", status: response.status});
       return blob;
     }
     const data = await parseResponseBody(response);
 
+    abortState.signal.throwIfAborted();
     if (!response.ok) {
       throw createResponseError({
         response,
@@ -440,6 +447,7 @@ export async function apiRequest(
         method: normalizedMethod,
 
         url: requestUrl,
+        epoch,
       });
     }
 
@@ -449,7 +457,7 @@ export async function apiRequest(
       throw error;
     }
 
-    if (error?.name === "AbortError") {
+    if (abortState.signal.aborted || error?.name === "AbortError") {
       throw new ApiError({
         message: abortState.wasTimedOut()
           ? "The server took too long to respond."
@@ -540,3 +548,40 @@ export function apiDelete(endpoint, options = {}) {
   });
 }
 
+
+import { affectedModules, moduleSync } from "./moduleSync.mjs";
+
+export async function apiRequest(endpoint, options = {}) {
+  const method = String(options.method ?? "GET").trim().toUpperCase() || "GET";
+  const path = normalizeEndpoint(endpoint);
+  // Authentication and document requests retain their existing behavior.
+  if (method !== "GET" || /^\/auth(?:[/?]|$)/i.test(path) || (options.responseType ?? "json") !== "json") {
+    const token = readSession.token();
+    const result = /^\/auth(?:[/?]|$)/i.test(path)
+      ? await requestOnce(endpoint, options)
+      : await readSession.guard(signal => requestOnce(endpoint, {...options, signal}), options.signal)
+          .catch(error => {
+            if (error?.name === "AbortError") throw new ApiError({message: "The request was canceled.", code: "API_REQUEST_ABORTED", cause: error});
+            throw error;
+          });
+    const ids = affectedModules(method, path);
+    if (token && token === readSession.token() && ids.length) {
+      readSession.invalidate();
+      moduleSync.publish(ids);
+    }
+    return result;
+  }
+  const timeout = Number(options.timeoutMs);
+  const timeoutMs = Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS;
+  const key = options.headers || options.body != null ? null : JSON.stringify([
+    appendQueryParameters(`${API_BASE_URL}${path}`, options.query), timeoutMs, options.cache ?? "no-store"
+  ]);
+  try {
+    return await readSession.read(key, signal => recoverRead(
+      remaining => requestOnce(endpoint, {...options, signal, timeoutMs: remaining}),
+      {signal, timeoutMs}), options.signal);
+  } catch (error) {
+    if (error?.name === "AbortError") throw new ApiError({message: "The request was canceled.", code: "API_REQUEST_ABORTED", cause: error});
+    throw error;
+  }
+}

@@ -325,7 +325,7 @@ function ProjectDetailViewer({ project, onClose, onEdit }) {
                 onClick={onClose}
                 aria-label="Close Project viewer"
               >
-                Ãƒâ€”
+                ×
               </button>
             </div>
           </header>
@@ -356,7 +356,7 @@ function ProjectDetailViewer({ project, onClose, onEdit }) {
 
                   {hasOrganization && (
                     <>
-                      <span aria-hidden="true"> Ã‚Â· </span>
+                      <span aria-hidden="true"> · </span>
 
                       {publicProject.organization.name ||
                         publicProject.organization.clientName}
@@ -726,7 +726,7 @@ function ProjectDetailViewer({ project, onClose, onEdit }) {
                             award.date ? formatProjectDate(award.date) : "",
                           ]
                             .filter(Boolean)
-                            .join(" Ã‚Â· ")}
+                            .join(" · ")}
                         </span>
 
                         {award.description && <p>{award.description}</p>}
@@ -772,7 +772,7 @@ function ProjectDetailViewer({ project, onClose, onEdit }) {
                               formatFileSize(documentRecord.fileSize),
                             ]
                               .filter(Boolean)
-                              .join(" Ã‚Â· ")}
+                              .join(" · ")}
                           </span>
 
                           {documentRecord.description && (
@@ -950,7 +950,7 @@ function ProjectLink({ href, label }) {
     <a href={href} target="_blank" rel="noopener noreferrer">
       {label}
 
-      <span aria-hidden="true">Ã¢â€ â€”</span>
+      <span aria-hidden="true">↗</span>
     </a>
   );
 }
@@ -1123,13 +1123,13 @@ function ProjectDocumentPreview({ projectId, documentRecord, onClose }) {
             onClick={onClose}
             aria-label="Close document preview"
           >
-            Ãƒâ€”
+            ×
           </button>
         </header>
 
         <div className="project-detail-document-content">
           {!documentUrl && !loadError && (
-            <div role="status">Loading documentÃ¢â‚¬Â¦</div>
+            <div role="status">Loading document…</div>
           )}
 
           {loadError && (

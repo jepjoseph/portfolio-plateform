@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -97,7 +98,7 @@ function normalizeOperationWarnings(result) {
  * =========================================
  */
 
-export function ProjectDataProvider({ children }) {
+export function ProjectDataProvider({ children, scope }) {
   const [projects, setProjects] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -143,8 +144,11 @@ export function ProjectDataProvider({ children }) {
     throw caughtError;
   }
 }, []);
+  const refreshGuard = useRefreshGuard("project");
   const refreshProjects = useCallback(
     async ({ includeArchived = true, preserveCurrentRecords = false } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
       setIsLoading(true);
       setLoadStatus("loading");
 
@@ -163,12 +167,15 @@ export function ProjectDataProvider({ children }) {
               (project) => project.recordStatus !== "archived"
             );
 
+        if (request.current()) {
         setProjects(filteredRecords);
         setLoadStatus("success");
         setError(null);
 
+        }
         return filteredRecords;
       } catch (caughtError) {
+        if (request.current()) {
         const normalizedError = normalizeContextError(caughtError);
 
         if (!preserveCurrentRecords) {
@@ -178,9 +185,10 @@ export function ProjectDataProvider({ children }) {
         setLoadStatus("error");
         setError(normalizedError);
 
+        }
         throw caughtError;
       } finally {
-        setIsLoading(false);
+        if (request.latest()) setIsLoading(false);
       }
     },
     [],
@@ -217,14 +225,6 @@ export function ProjectDataProvider({ children }) {
    * =========================================
    */
 
-  useEffect(() => {
-    refreshProjects().catch(() => {
-      /*
-       * The normalized loading error is already
-       * stored in the Context.
-       */
-    });
-  }, [refreshProjects]);
 
   /*
    * =========================================
@@ -233,6 +233,7 @@ export function ProjectDataProvider({ children }) {
    */
 
   useEffect(() => {
+    if (!scope) return;
     if (typeof window === "undefined") {
       return undefined;
     }
@@ -615,4 +616,3 @@ export function useProjectData() {
 }
 
 export default ProjectDataContext;
-

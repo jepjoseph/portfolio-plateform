@@ -1,3 +1,4 @@
+import {useRefreshGuard} from "../services/useRefreshGuard.js";
 import {
   createContext,
   useCallback,
@@ -75,7 +76,7 @@ function normalizeContextError(error) {
  * =========================================
  */
 
-export function ExperienceDataProvider({ children }) {
+export function ExperienceDataProvider({ children, scope }) {
   const [experiences, setExperiences] = useState([]);
 
   const experiencesRef = useRef(experiences);
@@ -115,8 +116,11 @@ export function ExperienceDataProvider({ children }) {
    * =========================================
    */
 
+  const refreshGuard = useRefreshGuard("experience");
   const refreshExperiences = useCallback(
     async ({ includeArchived = true } = {}) => {
+      if (!scope) throw new Error("Authenticated module scope required.");
+      const request = refreshGuard.begin();
       try {
         setIsLoading(true);
         setLoadStatus("loading");
@@ -126,14 +130,17 @@ export function ExperienceDataProvider({ children }) {
           includeArchived,
         });
 
+        if (request.current()) {
         setExperiences(
           Array.isArray(loadedExperiences) ? loadedExperiences : [],
         );
 
         setLoadStatus("success");
 
+        }
         return loadedExperiences;
       } catch (loadError) {
+        if (request.current()) {
         const normalizedError = normalizeContextError(loadError);
 
         console.error("Unable to load experiences:", loadError);
@@ -142,9 +149,10 @@ export function ExperienceDataProvider({ children }) {
         setLoadStatus("error");
         setError(normalizedError);
 
+        }
         throw loadError;
       } finally {
-        setIsLoading(false);
+        if (request.latest()) setIsLoading(false);
       }
     },
     [],
@@ -156,52 +164,6 @@ export function ExperienceDataProvider({ children }) {
    * =========================================
    */
 
-  useEffect(() => {
-    let isActive = true;
-
-    const loadInitialExperiences = async () => {
-      try {
-        setIsLoading(true);
-        setLoadStatus("loading");
-        setError(null);
-
-        const loadedExperiences = await getExperiencesService({
-          includeArchived: true,
-        });
-
-        if (!isActive) {
-          return;
-        }
-
-        setExperiences(
-          Array.isArray(loadedExperiences) ? loadedExperiences : [],
-        );
-
-        setLoadStatus("success");
-      } catch (loadError) {
-        if (!isActive) {
-          return;
-        }
-
-        console.error("Unable to load experiences:", loadError);
-
-        setExperiences([]);
-        setLoadStatus("error");
-
-        setError(normalizeContextError(loadError));
-      } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadInitialExperiences();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   /*
    * =========================================

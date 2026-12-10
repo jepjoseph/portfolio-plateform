@@ -1,3 +1,4 @@
+import { initializationProgress } from "../../application/initialization/progress.mjs";
 import { useEffect, useMemo, useState } from "react";
 
 import { useProfileData } from "../../context/ProfileDataContext.jsx";
@@ -7,10 +8,12 @@ import { useTrainingData } from "../../context/TrainingDataContext.jsx";
 import { useSkillData } from "../../context/SkillDataContext.jsx";
 import { useCertificationData } from "../../context/CertificationDataContext.jsx";
 import { useProjectData } from "../../context/ProjectDataContext.jsx";
-import { useResumeData } from "../../context/ResumeDataContext.jsx";
-import { usePortfolioDraft } from "../../context/PortfolioDraftContext.jsx";
+import { useResumeServerData } from "../../context/ResumeServerDataContext.jsx";
+import { usePortfolioData } from "../../context/PortfolioDataContext.jsx";
+import { useInitialization } from "../../application/initialization/ApplicationInitializer.jsx";
+import { summarizePublications } from "../../application/initialization/publicationStats.mjs";
 
-import { getPublicPortfolio } from "../../services/Portfolio/portfolioService.js";
+import { portfolioBackendService as api } from "../../services/Portfolio/portfolioBackendService.js";
 
 import WelcomeCard from "./components/WelcomeCard/WelcomeCard";
 import Statistics from "./components/Statistics/Statistics";
@@ -129,43 +132,45 @@ function Dashboard() {
     activeCollections,
     statistics: profileStatistics,
     isLoading: isProfileLoading,
-  } = useProfileData();
+  loadStatus: profileLoadStatus, refreshProfile, } = useProfileData();
 
   const {
     experiences,
     activeExperiences,
     isLoading: areExperiencesLoading,
-  } = useExperienceData();
+  loadStatus: experienceLoadStatus, refreshExperiences, } = useExperienceData();
 
   const {
     educationRecords,
     activeEducationRecords,
     isLoading: isEducationLoading,
-  } = useEducationData();
+  loadStatus: educationLoadStatus, refreshEducation, } = useEducationData();
 
   const {
     trainingRecords,
     activeTrainingRecords,
     isLoading: isTrainingLoading,
-  } = useTrainingData();
+  loadStatus: trainingLoadStatus, refreshTraining, } = useTrainingData();
 
-  const { skills, activeSkills, isLoading: areSkillsLoading } = useSkillData();
+  const { skills, activeSkills, isLoading: areSkillsLoading, loadStatus: skillLoadStatus, refreshSkills, } = useSkillData();
 
   const {
     certifications,
     activeCertifications,
     isLoading: areCertificationsLoading,
-  } = useCertificationData();
+  loadStatus: certificationLoadStatus, refreshCertifications, } = useCertificationData();
 
-  const { projects, isLoading: areProjectsLoading } = useProjectData();
+  const { projects, isLoading: areProjectsLoading, loadStatus: projectLoadStatus, refreshProjects, } = useProjectData();
 
-  const { savedResumes, portfolioResumes, sharedResumes } = useResumeData();
-
-  const { portfolioDraft } = usePortfolioDraft();
-
-  const [publishedPortfolio, setPublishedPortfolio] = useState(null);
-
-  const [isPortfolioLoading, setIsPortfolioLoading] = useState(false);
+  const { resumes: savedResumes, loading: resumeLoading, error: resumeError, refresh } = useResumeServerData();
+  const { portfolios, isLoading: portfolioLoading, error: portfolioError, refreshPortfolios } = usePortfolioData();
+  const initialization = useInitialization();
+  const [publicationRetry, setPublicationRetry] = useState(0);
+  const [publicationState, setPublicationState] = useState({records:null, error:null});
+  useEffect(() => {
+    if (!resumeLoading) void refresh().catch(() => {});
+    if (!portfolioLoading) void refreshPortfolios().catch(() => {});
+  }, []);
 
   /*
    * =========================================
@@ -228,50 +233,38 @@ function Dashboard() {
    * =========================================
    */
 
-  const portfolioUsername = getText(portfolioDraft?.username);
-
-  const portfolioSlug = getText(portfolioDraft?.slug);
-
-  const isPortfolioPublished = portfolioDraft?.isPublished === true;
-
-  const selectedProjectIds = useMemo(
-    () => getSelectedRecordIds(portfolioDraft?.projects),
-    [portfolioDraft?.projects],
-  );
-
   useEffect(() => {
-    let isActive = true;
-
-    if (!isPortfolioPublished || !portfolioUsername || !portfolioSlug) {
-      setPublishedPortfolio(null);
-      setIsPortfolioLoading(false);
-
-      return undefined;
+    let active = true;
+    setPublicationState({records:null,error:null});
+    if (!portfolioLoading && !portfolioError) {
+      (async () => {
+        const records = [];
+        for (const portfolio of portfolios) {
+          if (!active) return;
+          const result = await api.getPublication(portfolio.id);
+          if (!active) return;
+          if (result.publication?.isPublished === true) {
+            if (!result.primaryRoute) throw new Error("Published route unavailable.");
+            const published = await api.getPublicPortfolio(result.primaryRoute);
+            if (published.version !== result.publication.version) throw new Error("Publication changed during retrieval.");
+            records.push({...published, title:portfolio.title});
+          }
+        }
+        if (active) setPublicationState({records,error:null});
+      })().catch(error => { if (active) setPublicationState({records:null,error}); });
     }
-
-    setIsPortfolioLoading(true);
-
-    getPublicPortfolio(portfolioUsername, portfolioSlug)
-      .then((portfolio) => {
-        if (isActive) {
-          setPublishedPortfolio(portfolio);
-        }
-      })
-      .catch(() => {
-        if (isActive) {
-          setPublishedPortfolio(null);
-        }
-      })
-      .finally(() => {
-        if (isActive) {
-          setIsPortfolioLoading(false);
-        }
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [isPortfolioPublished, portfolioUsername, portfolioSlug]);
+    return () => { active = false; };
+  }, [portfolios, portfolioLoading, portfolioError, publicationRetry]);
+  const publicationSummary = useMemo(() => {
+    try { return publicationState.records === null ? null : summarizePublications(publicationState.records); }
+    catch { return null; }
+  }, [publicationState]);
+  const publishedPortfolio = publicationState.records?.[0] ?? null;
+  const isPortfolioPublished = Boolean(publishedPortfolio);
+  const isPortfolioLoading = portfolioLoading || (!portfolioError && !publicationState.error && publicationState.records === null);
+  const sharedResumes = publicationSummary?.sharedIds ?? [];
+  const portfolioResumes = publicationSummary?.featuredIds ?? [];
+  const selectedProjectIds = publicationSummary?.projectIds ?? [];
 
   /*
    * =========================================
@@ -286,7 +279,7 @@ function Dashboard() {
     isTrainingLoading ||
     areSkillsLoading ||
     areCertificationsLoading ||
-    areProjectsLoading;
+    areProjectsLoading || resumeLoading || isPortfolioLoading || Object.keys(initialization?.modules ?? {}).length < 9 || Object.values(initialization?.modules ?? {}).some(state => state === "pending" || state === "loading");
 
   /*
    * =========================================
@@ -471,21 +464,22 @@ function Dashboard() {
         icon: "◈",
         description: "Professional portfolio case studies",
         href: "/projects",
-        status: `${selectedProjectIds.length} Selected`,
+        status: publicationSummary ? `${selectedProjectIds.length} Published` : "",
         isLoading: areProjectsLoading,
       },
       {
         id: "resumes",
         label: "Résumés",
-        value: savedResumes.length,
+        value: resumeError ? "Unavailable" : savedResumes.length,
         icon: "CV",
-        description: `${sharedResumes.length} shared online`,
+        description: publicationSummary ? `${sharedResumes.length} shared online` : "Sharing status unavailable",
         href: "/resumes",
-        status: `${portfolioResumes.length} Featured`,
+        status: publicationSummary ? `${portfolioResumes.length} Featured` : "",
         tone: "resume",
       },
     ],
     [
+      publicationSummary, resumeError,
       completionPercentage,
       profileStatistics,
       activeExperiences.length,
@@ -641,12 +635,13 @@ function Dashboard() {
         getName: (project) => project?.title,
       }),
 
+      ...createRecordActivities(portfolios, {type:"portfolio", label:"Portfolio", path:"/portfolio", icon:"P", getName: record => record.title}),
       ...createRecordActivities(savedResumes, {
         type: "resume",
         label: "Résumé",
         path: "/resumes",
         icon: "CV",
-        getName: (resume) => resume?.resumeName,
+        getName: (resume) => resume?.title,
       }),
     ];
 
@@ -662,7 +657,7 @@ function Dashboard() {
       });
     }
 
-    if (publishedPortfolio?.updatedAt) {
+    if (publishedPortfolio?.publishedAt) {
       activities.push({
         id: "portfolio-published",
         type: "portfolio",
@@ -686,7 +681,7 @@ function Dashboard() {
     skills,
     certifications,
     projects,
-    savedResumes,
+    savedResumes, portfolios,
     profile,
     publishedPortfolio,
   ]);
@@ -697,8 +692,28 @@ function Dashboard() {
    * =========================================
    */
 
+  const states = initialization?.modules ?? {};
+  const providerStates = {profile:profileLoadStatus, experience:experienceLoadStatus, education:educationLoadStatus, training:trainingLoadStatus, skill:skillLoadStatus, certification:certificationLoadStatus, project:projectLoadStatus, resume:resumeError ? "error" : resumeLoading ? "loading" : "success", portfolio:portfolioError ? "error" : portfolioLoading ? "loading" : "success"};
+  const failures = Object.keys(providerStates).filter(id => providerStates[id] === "error" || ["error","blocked"].includes(states[id]));
+  const retryModule = id => { const callbacks={profile:refreshProfile,experience:refreshExperiences,education:refreshEducation,training:refreshTraining,skill:refreshSkills,certification:refreshCertifications,project:refreshProjects,resume:refresh,portfolio:refreshPortfolios}; return Promise.resolve().then(()=>["error","blocked"].includes(states[id]) ? initialization.retry(id) : callbacks[id]()).catch(()=>{}); };
+  const publicationFailed = Boolean(publicationState.error || (publicationState.records !== null && !publicationSummary));
+  const initialPending = Object.keys(states).length < 9 || Object.values(states).some(state => state === "pending" || state === "loading");
+  const unavailable = id => failures.includes(id);
+  const pending = id => !unavailable(id) && (states[id] !== "ready" || ["idle","loading"].includes(providerStates[id]));
+  const ids = {skills:"skill",certifications:"certification",projects:"project",resumes:"resume",portfolios:"portfolio"};
+  const safeStatistics = [...dashboardStatistics, {id:"portfolios",label:"Portfolios",value:portfolios.length,description:publicationSummary ? `${publicationState.records.length} published` : "Publication status unavailable",href:"/portfolio",icon:"P"}].map(item=>{
+    const id=ids[item.id] ?? item.id;
+    const failed=unavailable(id) || (id === "profile" && (failures.length > 0 || publicationFailed));
+    const loading=pending(id) || (id === "profile" && isDashboardLoading && !failed);
+    return {...item,value:failed ? "Unavailable" : item.value,isLoading:!failed && (loading || item.isLoading),status:failed ? "Retry required" : loading ? "" : item.status,description:failed ? "Server records could not be verified" : item.description};
+  });
+  if (initialPending && !failures.length) {
+    const progress = initializationProgress(states);
+    return <section className="dashboard-page" role="status" aria-live="polite"><h2>Loading professional records...</h2><progress value={progress.ready} max={progress.total} aria-label="Module initialization"/><p>{progress.ready} of {progress.total} modules ready</p></section>;
+  }
   return (
     <section className="dashboard-page">
+      {(failures.length > 0 || publicationFailed) && <section role="alert"><h2>Some records are unavailable</h2>{failures.map(id=><p key={id}>{id} <button type="button" disabled={initialPending || providerStates[id] === "loading"} onClick={()=>void retryModule(id)}>Retry {id}</button></p>)}{publicationFailed && <button type="button" onClick={()=>setPublicationRetry(n=>n+1)}>Retry publication statistics</button>}</section>}
       <WelcomeCard
         firstName={firstName}
         fullName={fullName}
@@ -710,32 +725,31 @@ function Dashboard() {
       />
 
       <Statistics
-        statistics={dashboardStatistics}
-        isLoading={isDashboardLoading}
+        statistics={safeStatistics}
+        isLoading={false}
       />
 
       <div className="dashboard-grid">
-        <ProfileCompletion
+        {failures.length || publicationFailed ? <p>Profile completion unavailable until records are verified.</p> : <ProfileCompletion
           percentage={completionPercentage}
           completedItems={completedItems}
           remainingItems={remainingItems}
           isLoading={isDashboardLoading}
-        />
+        />}
 
         <QuickActions actions={quickActions} />
 
-        <PublicPortfolioCard
-          username={portfolioUsername}
-          portfolioSlug={portfolioSlug}
-          portfolioName={portfolioDraft?.portfolioName}
+        {unavailable("portfolio") || publicationFailed ? <p>Publication status unavailable.</p> : <PublicPortfolioCard
+          routeKey={publishedPortfolio?.primaryRoute}
+          portfolioName={publishedPortfolio?.title}
           isLive={Boolean(isPortfolioPublished && publishedPortfolio)}
-          updatedAt={publishedPortfolio?.updatedAt || portfolioDraft?.updatedAt}
+          updatedAt={publishedPortfolio?.publishedAt}
           projectCount={
-            publishedPortfolio?.projects?.length ?? selectedProjectIds.length
+            selectedProjectIds.length
           }
           resumeCount={portfolioResumes.length}
           isLoading={isPortfolioLoading}
-        />
+        />}
 
         <RecentActivity
           activities={recentActivities}

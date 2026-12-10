@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {recoverRead,retryDelay} from './requestRecovery.mjs';
+const network=Object.assign(new Error('network'),{code:'API_NETWORK_ERROR'});
+test('recovers with bounded backoff',async()=>{let calls=0;const delays=[];assert.equal(await recoverRead(()=>{if(++calls<3)throw network;return 42},{sleep:async ms=>delays.push(ms)}),42);assert.deepEqual(delays,[500,1000]);});
+test('three attempts maximum',async()=>{let calls=0;await assert.rejects(recoverRead(()=>{calls++;throw network},{sleep:async()=>{}}));assert.equal(calls,3);});
+test('401 and 403 never retried',async()=>{for(const status of [401,403]){let calls=0;await assert.rejects(recoverRead(()=>{calls++;throw Object.assign(new Error(),{status})}));assert.equal(calls,1);}});
+test('retry after respected',()=>{assert.equal(retryDelay({status:429,retryAfter:'5'},0),5000);});
+test('deadline prevents retry',async()=>{let calls=0;await assert.rejects(recoverRead(()=>{calls++;throw network},{timeoutMs:100}));assert.equal(calls,1);});
+test('abort prevents next attempt',async()=>{const c=new AbortController();let calls=0;await assert.rejects(recoverRead(()=>{calls++;throw network},{signal:c.signal,sleep:async()=>c.abort()}));assert.equal(calls,1);});
