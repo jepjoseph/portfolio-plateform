@@ -100,7 +100,18 @@ export function isAllowedGeneratedReplacement(
       .test(after) &&
     /encodeURIComponent\(/.test(after);
 
-  return invalidCodePoint || invalidSurrogate;
+  // Markdown character-definition table emitted by the bundler.
+  // Match the surrounding character names and table boundary.
+  const characterTable =
+    before.endsWith(
+      "lowercaseX:`x`,lowercaseY:`y`,lowercaseZ:`z`," +
+      "leftCurlyBrace:`{`,verticalBar:`|`," +
+      "rightCurlyBrace:`}`,tilde:`~`," +
+      "replacementCharacter:`"
+    ) &&
+    /^`};function \w+\(\w+,\w+,\w+,\w+\)\{/.test(after);
+
+  return invalidCodePoint || invalidSurrogate || characterTable;
 }
 
 // Exact core-js compatibility test string.

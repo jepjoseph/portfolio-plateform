@@ -374,18 +374,20 @@ function Dashboard() {
     ],
   );
 
-  const completedItems = completionRequirements.filter(
+  const profileRequirements = completionRequirements.filter(requirement => ["identity", "contact", "picture"].includes(requirement.id));
+
+  const completedItems = profileRequirements.filter(
     (requirement) => requirement.completed,
   );
 
-  const remainingItems = completionRequirements.filter(
+  const remainingItems = profileRequirements.filter(
     (requirement) => !requirement.completed,
   );
 
   const completionPercentage =
-    completionRequirements.length > 0
+    profileRequirements.length > 0
       ? Math.round(
-          (completedItems.length / completionRequirements.length) * 100,
+          (completedItems.length / profileRequirements.length) * 100,
         )
       : 0;
 
@@ -703,8 +705,8 @@ function Dashboard() {
   const ids = {skills:"skill",certifications:"certification",projects:"project",resumes:"resume",portfolios:"portfolio"};
   const safeStatistics = [...dashboardStatistics, {id:"portfolios",label:"Portfolios",value:portfolios.length,description:publicationSummary ? `${publicationState.records.length} published` : "Publication status unavailable",href:"/portfolio",icon:"P"}].map(item=>{
     const id=ids[item.id] ?? item.id;
-    const failed=unavailable(id) || (id === "profile" && (failures.length > 0 || publicationFailed));
-    const loading=pending(id) || (id === "profile" && isDashboardLoading && !failed);
+    const failed=unavailable(id);
+    const loading=pending(id);
     return {...item,value:failed ? "Unavailable" : item.value,isLoading:!failed && (loading || item.isLoading),status:failed ? "Retry required" : loading ? "" : item.status,description:failed ? "Server records could not be verified" : item.description};
   });
   if (initialPending && !failures.length) {
@@ -730,11 +732,11 @@ function Dashboard() {
       />
 
       <div className="dashboard-grid">
-        {failures.length || publicationFailed ? <p>Profile completion unavailable until records are verified.</p> : <ProfileCompletion
+        {unavailable("profile") ? <p>Profile completion unavailable until Profile records are verified.</p> : <ProfileCompletion
           percentage={completionPercentage}
           completedItems={completedItems}
           remainingItems={remainingItems}
-          isLoading={isDashboardLoading}
+          isLoading={pending("profile")}
         />}
 
         <QuickActions actions={quickActions} />

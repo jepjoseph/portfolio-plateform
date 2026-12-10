@@ -346,3 +346,70 @@ test("rejects mojibake even inside verified library bundle", () => {
   assert.ok(result.findings.length > 0);
   assert.equal(result.allowed, 3);
 });
+
+
+// Markdown character-definition table regression.
+const characterTableFixture =
+  "lowercaseX:`x`,lowercaseY:`y`,lowercaseZ:`z`," +
+  "leftCurlyBrace:`{`,verticalBar:`|`," +
+  "rightCurlyBrace:`}`,tilde:`~`," +
+  "replacementCharacter:`" + replacement +
+  "`};function z(e,t,n,r){";
+
+test("allows exact generated Markdown character table", () => {
+  const result = inspectText(
+    characterTableFixture,
+    "PortfolioMarkdownViewer-example.js",
+    true
+  );
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.allowed, 1);
+});
+
+test("rejects Markdown character table in source files", () => {
+  const result = inspectText(
+    characterTableFixture,
+    "PortfolioMarkdownViewer-example.js",
+    false
+  );
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.allowed, 0);
+});
+
+test("rejects character table in unrelated bundles", () => {
+  const result = inspectText(
+    characterTableFixture,
+    "Dashboard-example.js",
+    true
+  );
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.allowed, 0);
+});
+
+test("rejects altered Markdown character table context", () => {
+  const result = inspectText(
+    characterTableFixture.replace(
+      "tilde:`~`",
+      "tilde:`X`"
+    ),
+    "PortfolioMarkdownViewer-example.js",
+    true
+  );
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.allowed, 0);
+});
+
+test("rejects extra replacement beside valid character table", () => {
+  const result = inspectText(
+    characterTableFixture + replacement,
+    "PortfolioMarkdownViewer-example.js",
+    true
+  );
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.allowed, 1);
+});
