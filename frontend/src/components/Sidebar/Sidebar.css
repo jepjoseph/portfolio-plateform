@@ -15,7 +15,7 @@
 
   z-index: 200;
 
-  padding: 22px 14px;
+  padding: 0 14px 22px;
 
   background: linear-gradient(
     180deg,
@@ -40,7 +40,13 @@
   align-items: center;
   gap: 11px;
 
-  padding: 4px 8px 22px;
+  box-sizing: border-box;
+  height: var(--header-height);
+  min-height: var(--header-height);
+  flex-shrink: 0;
+
+  margin-inline: -14px;
+  padding: 0 22px;
 
   border-bottom: 1px solid var(--border-color);
 }
@@ -370,11 +376,14 @@
 @media (max-width: 600px) {
   .sidebar {
     width: min(300px, 86vw);
-    padding: 18px 12px;
+    padding: 0 12px 18px;
   }
 
   .sidebar-brand {
-    padding-bottom: 18px;
+    height: 64px;
+    min-height: 64px;
+    margin-inline: -12px;
+    padding: 0 20px;
   }
 
   .sidebar-scroll-area {

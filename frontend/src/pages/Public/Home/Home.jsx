@@ -149,6 +149,12 @@ function Home() {
 
   const [activeDemonstrationIndex, setActiveDemonstrationIndex] = useState(0);
 
+  const [hoveredDemonstrationIndex, setHoveredDemonstrationIndex] =
+    useState(null);
+
+  const isShowcasePaused =
+    hoveredDemonstrationIndex === activeDemonstrationIndex;
+
   const activeDemonstration = productDemonstrations[activeDemonstrationIndex];
 
   useEffect(() => {
@@ -167,16 +173,20 @@ function Home() {
    */
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
+    if (isShowcasePaused) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
       setActiveDemonstrationIndex(
         (currentIndex) => (currentIndex + 1) % productDemonstrations.length,
       );
     }, 7000);
 
     return () => {
-      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
     };
-  }, []);
+  }, [activeDemonstrationIndex, isShowcasePaused]);
 
   return (
     <div className="public-home">
@@ -185,6 +195,8 @@ function Home() {
           className="public-home-product-demo"
           aria-label="Platform demonstration"
         >
+          <DemonstrationMedia demonstration={activeDemonstration} />
+
           <div className="public-home-demo-copy">
             <span>{activeDemonstration.label}</span>
 
@@ -193,7 +205,6 @@ function Home() {
             <p>{activeDemonstration.description}</p>
           </div>
 
-          <DemonstrationMedia demonstration={activeDemonstration} />
 
           <div
             className="public-home-demo-controls"
@@ -205,6 +216,12 @@ function Home() {
                 key={demonstration.id}
                 type="button"
                 className={index === activeDemonstrationIndex ? "active" : ""}
+                onMouseEnter={() => {
+                  setHoveredDemonstrationIndex(index);
+                }}
+                onMouseLeave={() => {
+                  setHoveredDemonstrationIndex(null);
+                }}
                 onClick={() => {
                   setActiveDemonstrationIndex(index);
                 }}
